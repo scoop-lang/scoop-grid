@@ -1,4 +1,4 @@
-package scoop.grid.tests.details
+package scoop.tests.grid.details
 
 import scoop.collections.HashMap
 import scoop.graphics.*
@@ -22,9 +22,8 @@ private class GridDetailsWindowTest {
         val probe = DetailProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -43,17 +42,14 @@ private fun detailFailure(error: Throwable) {
     if (error is ResourceUseException) {
         detailFailure(error.primaryFailure)
         detailFailure(error.cleanupFailure)
-    } else
-        if (error is AssertionFailure)
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        else
-            if (error is Exception)
-                error.printStackTrace()
+    } else if (error is AssertionFailure)
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    else if (error is Exception) error.printStackTrace()
 }
 
-internal class DetailProbe: Closeable {
+internal class DetailProbe : Closeable {
     val reads = DetailReads()
     val handle = DataGridHandle()
     val scroll = ScrollState()
@@ -67,13 +63,12 @@ internal class DetailProbe: Closeable {
     var editor: GridTextEditor<Long>? = None
     var options: GridEditorOptions? = None
     var pending: GridCommit<DetailRecord>? = None
-    val model =
-        DataGridState(
-            DetailWindowSource(reads),
-            columns(),
-            rowSelection = GridRowSelectionMode.Multiple,
-            details = Some(definition())
-        )
+    val model = DataGridState(
+        DetailWindowSource(reads),
+        columns(),
+        rowSelection = GridRowSelectionMode.Multiple,
+        details = Some(definition())
+    )
     var table: NativeNode? = None
     var nativeRow: NativeNode? = None
     var selectNode: NativeNode? = None
@@ -91,12 +86,12 @@ internal class DetailProbe: Closeable {
     var waitingInput = false
     var retry = false
     var finished = false
-    val diagnostic: String get() =
-        f"details phase=${phase}, retry=${retry}, focus=${handle.focusedCell != None}, pending=${
-            handle.isPending
-        }, rows=${model.result.rows.count}, views=${reads.views}, live=${live.size}, scrollY=${
-            scroll.offset.y
-        }"
+    val diagnostic: String
+        get() = f"details phase=${phase}, retry=${retry}, focus=${
+            handle.focusedCell != None
+        }, pending=${handle.isPending}, rows=${model.result.rows.count}, views=${
+            reads.views
+        }, live=${live.size}, scrollY=${scroll.offset.y}"
     private val retained = ArrayList<NativeNode>()
     private val timeout = MonotonicTimeSource.now() + Duration.seconds(40L)
 
@@ -107,11 +102,9 @@ internal class DetailProbe: Closeable {
     fun definition(column: GridColumnId = GridColumnId("id")): GridDetails<DetailRecord> {
         val probe = this
         return GridDetails(
-            {
-                row ->
+            { row ->
                 probe.reads.views += 1L
-                if (row.id == 50000L)
-                    probe.reads.distantViews += 1L
+                if (row.id == 50000L) probe.reads.distantViews += 1L
                 component(row.id, { props, scope -> DetailPanel(props, probe, scope) })
             },
             Some(column),
@@ -123,8 +116,8 @@ internal class DetailProbe: Closeable {
             case Resumed -> {
                 application = Some(active)
                 active.setControlFlow(ControlFlow.WaitUntil(timeout))
-                val native =
-                    active.createWindow(
+                val native = active
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid details";
                             size = LogicalSize(900.0, 470.0)
@@ -134,25 +127,26 @@ internal class DetailProbe: Closeable {
                 ui = host.attach(native, { scope -> DetailScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> root =
-                                    Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) ->
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(active.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(active.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
             case NewEvents(StartCause.Deadline) -> fail(Some(diagnostic))
             else -> {}
@@ -178,11 +172,9 @@ internal class DetailProbe: Closeable {
         return fail(Some(f"missing ${id} at ${phase}"))
     }
     private fun findNamed(node: NativeNode, id: String): NativeNode? {
-        if (node.text(3, Some(id)))
-            return Some(node)
-        if (node.text(2, Some("AXTable")))
-            return None
-        for (index in 0L ..< node.count) {
+        if (node.text(3, Some(id))) return Some(node)
+        if (node.text(2, Some("AXTable"))) return None
+        for (index in 0L..<node.count) {
             when (val found = findNamed(keep(node.child(index)), id)) {
                 case Some(_) -> return found
                 case None -> {}
@@ -191,21 +183,15 @@ internal class DetailProbe: Closeable {
         return None
     }
     fun ownRows(node: NativeNode): Long {
-        if (node.text(2, Some("AXTable")))
-            return 0L
-        var count =
-            if (node.text(2, Some("AXRow")))
-                1L
-            else
-                0L
-        for (index in 0L ..< node.count)
+        if (node.text(2, Some("AXTable"))) return 0L
+        var count = if (node.text(2, Some("AXRow"))) 1L else 0L
+        for (index in 0L..<node.count)
             count += ownRows(keep(node.child(index)))
         return count
     }
     fun find(node: NativeNode, role: String): NativeNode? {
-        if (node.flag(0) && node.text(2, Some(role)))
-            return Some(node)
-        for (index in 0L ..< node.count) {
+        if (node.flag(0) && node.text(2, Some(role))) return Some(node)
+        for (index in 0L..<node.count) {
             val child = find(keep(node.child(index)), role)
             when (child) {
                 case Some(_) -> return child;
@@ -217,52 +203,65 @@ internal class DetailProbe: Closeable {
     fun key(code: Int, text: String, flags: Int = 0) {
         @Unsafe
         {
-            window!!.acquireNativeWindow().use {
-                lease -> @Unsafe
-                {
-                    when (lease.handle) {
-                        case AppKit(_, val pointer) -> text.withUtf8Bytes {
-                            bytes,
-                            length -> @Unsafe
-                            {
-                                assertEquals(
-                                    0,
-                                    nativeEditorKey(pointer, code, bytes, length, flags)
-                                )
-                            }
+            window!!
+                .acquireNativeWindow()
+                .use { lease ->
+                    @Unsafe
+                    {
+                        when (lease.handle) {
+                            case AppKit(_, val pointer) ->
+                                text
+                                    .withUtf8Bytes { bytes, length ->
+                                        @Unsafe
+                                        {
+                                            assertEquals(
+                                                0,
+                                                nativeEditorKey(pointer, code, bytes, length, flags)
+                                            )
+                                        }
+                                    }
                         }
                     }
                 }
-            }
         }
         waitingInput = true
         assertTrue(
-            application!!.proxy().post {
-                _ ->
-                waitingInput = false
-                if (!finished)
-                    frame?.requestFrame()
-            }
+            application!!
+                .proxy()
+                .post { _ ->
+                    waitingInput = false
+                    if (!finished) frame?.requestFrame()
+                }
         )
     }
     fun bounds(node: NativeNode, value: Rect) {
         @Unsafe
         {
-            window!!.acquireNativeWindow().use {
-                lease -> @Unsafe
-                {
-                    when (lease.handle) {
-                        case AppKit(_, val pointer) -> assertTrue(
-                            node.frame(pointer, value.x, value.y, value.width, value.height),
-                            Some(
-                                f"detail frame at ${phase}: ${value.x},${value.y},${value.width},${
-                                    value.height
-                                }"
-                            )
-                        )
+            window!!
+                .acquireNativeWindow()
+                .use { lease ->
+                    @Unsafe
+                    {
+                        when (lease.handle) {
+                            case AppKit(_, val pointer) ->
+                                assertTrue(
+                                    node
+                                        .frame(
+                                            pointer,
+                                            value.x,
+                                            value.y,
+                                            value.width,
+                                            value.height
+                                        ),
+                                    Some(
+                                        f"detail frame at ${phase}: ${value.x},${value.y},${
+                                            value.width
+                                        },${value.height}"
+                                    )
+                                )
+                        }
                     }
                 }
-            }
         }
     }
     fun panel(id: Long = 0L): DetailPanel = live[id] ?: fail(Some(f"missing panel ${id}"))

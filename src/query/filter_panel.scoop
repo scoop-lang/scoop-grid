@@ -35,15 +35,15 @@ public class GridFilterPanelProps<Row> public constructor(
 public class GridFilterPanel<Row> public constructor(
     private val props: Props<GridFilterPanelProps<Row>>,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     private val keys = GridFilterKeys()
     private var model = props.value.state
     private var applied = model.query.filter
     private var draft = GridFilterDraft(applied, keys)
     private val revision = state(0L)
     private var message: String? = None
-    private val defaultDate =
-        props.value.referenceDate ?: SystemClock.now().toLocalDateTime(UtcOffset.ZERO).date
+    private val defaultDate = props.value.referenceDate ?:
+        SystemClock.now().toLocalDateTime(UtcOffset.ZERO).date
     private var ambient: ThemeSource? = None
 
     public override fun onMount() {
@@ -59,8 +59,7 @@ public class GridFilterPanel<Row> public constructor(
         }
     }
     private fun revert() {
-        if (!scope.isMounted || !props.value.enabled || draft.composing)
-            return
+        if (!scope.isMounted || !props.value.enabled || draft.composing) return
         model = props.value.state
         applied = model.query.filter
         draft = GridFilterDraft(applied, keys)
@@ -68,43 +67,38 @@ public class GridFilterPanel<Row> public constructor(
         revision.value += 1L
     }
     private fun apply(clear: Boolean = false) {
-        if (!scope.isMounted || !props.value.enabled || draft.composing)
-            return
+        if (!scope.isMounted || !props.value.enabled || draft.composing) return
         val input = props.value
-        val filter =
-            try {
-                if (clear)
-                    GridFilter.All
-                else
-                    draft.filter(
+        val filter = try {
+            if (clear)
+                GridFilter.All
+            else
+                draft
+                    .filter(
                         { id -> gridFilterKind(input.state, id, input.labels) },
                         input.labels
                     )
-            } catch (error: IllegalArgumentException) {
-                report(error.message ?: input.labels.invalidFilter)
-                return
-            }
+        } catch (error: IllegalArgumentException) {
+            report(error.message ?: input.labels.invalidFilter)
+            return
+        }
         if (!gridQueryReady(input.handle)) {
             report(input.labels.finishEditing)
             return
         }
-        if (!scope.isMounted || props.value.state !== input.state)
-            return
+        if (!scope.isMounted || props.value.state !== input.state) return
         val before = input.state.result
         val query = input.state.query
         try {
             input.state.setQuery(query.withFilter(filter))
         } catch (error: IllegalArgumentException) {
-            if (input.state.result !== before)
-                throw error
+            if (input.state.result !== before) throw error
             report(error.message ?: input.labels.invalidFilter)
             return
         }
-        if (!scope.isMounted)
-            return
+        if (!scope.isMounted) return
         applied = input.state.query.filter
-        if (clear || applied != filter)
-            draft = GridFilterDraft(applied, keys)
+        if (clear || applied != filter) draft = GridFilterDraft(applied, keys)
         message = None
         revision.value += 1L
     }
@@ -120,29 +114,27 @@ public class GridFilterPanel<Row> public constructor(
             message = None
         }
         val source = input.theme ?: (ambient ?: currentThemeSource())
-        val appearance =
-            GridAppearance(
-                source.read(scope),
-                input.fonts ?: scope.defaultFonts,
-                scope.layoutDirection
-            )
+        val appearance = GridAppearance(
+            source.read(scope),
+            input.fonts ?: scope.defaultFonts,
+            scope.layoutDirection
+        )
         val currentDraft = draft
-        val ui =
-            GridFilterUi(
-                input,
-                currentDraft,
-                appearance,
-                input.referenceDate ?: defaultDate,
-                {
-                    scope.isMounted &&
-                        props.value.enabled &&
-                        props.value.state ===
-                        input.state &&
-                        draft ===
-                        currentDraft
-                },
-                { text -> report(text) }
-            )
+        val ui = GridFilterUi(
+            input,
+            currentDraft,
+            appearance,
+            input.referenceDate ?: defaultDate,
+            {
+                scope.isMounted &&
+                    props.value.enabled &&
+                    props.value.state ===
+                    input.state &&
+                    draft ===
+                    currentDraft
+            },
+            { text -> report(text) }
+        )
         val available = input.enabled && !draft.composing && !(input.handle?.isSubmitting ?: false)
         return column {
             row {
@@ -151,11 +143,10 @@ public class GridFilterPanel<Row> public constructor(
                         enabled = available
                         fonts = input.fonts
                         theme = input.theme
-                        semantics =
-                            ComponentSemantics(
-                                name = Some(labels.applyName),
-                                automationId = Some("grid-filter-apply")
-                            )
+                        semantics = ComponentSemantics(
+                            name = Some(labels.applyName),
+                            automationId = Some("grid-filter-apply")
+                        )
                     }
                 )
                 add(
@@ -164,11 +155,10 @@ public class GridFilterPanel<Row> public constructor(
                         variant = ButtonVariant.Outline
                         fonts = input.fonts
                         theme = input.theme
-                        semantics =
-                            ComponentSemantics(
-                                name = Some(labels.revertName),
-                                automationId = Some("grid-filter-revert")
-                            )
+                        semantics = ComponentSemantics(
+                            name = Some(labels.revertName),
+                            automationId = Some("grid-filter-revert")
+                        )
                     }
                 )
                 add(
@@ -177,11 +167,10 @@ public class GridFilterPanel<Row> public constructor(
                         variant = ButtonVariant.Outline
                         fonts = input.fonts
                         theme = input.theme
-                        semantics =
-                            ComponentSemantics(
-                                name = Some(labels.clearName),
-                                automationId = Some("grid-filter-clear")
-                            )
+                        semantics = ComponentSemantics(
+                            name = Some(labels.clearName),
+                            automationId = Some("grid-filter-clear")
+                        )
                     }
                 )
                 spacing = 8.0 * appearance.density
@@ -197,11 +186,10 @@ public class GridFilterPanel<Row> public constructor(
                     height = Some(input.height * appearance.density)
                     theme = input.theme
                     enabled = input.enabled
-                    semantics =
-                        ComponentSemantics(
-                            name = Some(labels.name),
-                            automationId = Some("grid-filter-tree")
-                        )
+                    semantics = ComponentSemantics(
+                        name = Some(labels.name),
+                        automationId = Some("grid-filter-tree")
+                    )
                 }
             )
             spacing = 8.0 * appearance.density

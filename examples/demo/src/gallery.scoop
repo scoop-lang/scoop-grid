@@ -1,4 +1,4 @@
-package scoop.grid.examples.demo
+package scoop.examples.grid.demo
 
 import scoop.graphics.*
 import scoop.grid.DataGridHandle
@@ -18,13 +18,12 @@ internal enum DemoPage {
     Performance, Finance, Hr, Inventory
 }
 
-internal fun pageTitle(page: DemoPage): String =
-    when (page) {
-        case Performance -> "Performance"
-        case Finance -> "Finance"
-        case Hr -> "HR"
-        case Inventory -> "Inventory"
-    }
+internal fun pageTitle(page: DemoPage): String = when (page) {
+    case Performance -> "Performance"
+    case Finance -> "Finance"
+    case Hr -> "HR"
+    case Inventory -> "Inventory"
+}
 
 internal class GalleryModel(images: DemoImages) {
     val source = ThemeSource(shadcnTheme())
@@ -37,10 +36,8 @@ internal class GalleryModel(images: DemoImages) {
     val inventory = InventoryDemo(source, images)
 
     fun select(page: DemoPage) {
-        if (selected.value == page)
-            return
-        if (!readyToLeave(activeHandle()))
-            return
+        if (selected.value == page) return
+        if (!readyToLeave(activeHandle())) return
         selected.value = page
     }
     fun footerText(): String {
@@ -51,42 +48,32 @@ internal class GalleryModel(images: DemoImages) {
             else
                 "Native Scoop UI  /  Local sample data"
     }
-    private fun activeHandle(): DataGridHandle =
-        when (selected.value) {
-            case Performance -> performance.handle
-            case Finance -> finance.handle
-            case Hr -> hr.handle
-            case Inventory -> inventory.handle
-        }
+    private fun activeHandle(): DataGridHandle = when (selected.value) {
+        case Performance -> performance.handle
+        case Finance -> finance.handle
+        case Hr -> hr.handle
+        case Inventory -> inventory.handle
+    }
     fun themeName(): String = ["shadcn", "Material", "Fluent", "macOS"][theme.value.toLong()]
     fun changeTheme(next: Boolean) {
-        if (next)
-            theme.value = (theme.value + 1) % 4
-        else
-            dark.value = !dark.value
-        val mode =
-            if (dark.value)
-                ThemeMode.Dark
-            else
-                ThemeMode.Light
-        source.current.value =
-            when (theme.value) {
-                case 1 -> materialTheme(mode)
-                case 2 -> fluentTheme(mode)
-                case 3 -> macosTheme(mode)
-                else -> shadcnTheme(mode)
-            }
-    }
-    fun currentView(): View =
-        when (selected.value) {
-            case Performance -> performance.view()
-            case Finance -> finance.view()
-            case Hr -> hr.view()
-            case Inventory -> inventory.view()
+        if (next) theme.value = (theme.value + 1) % 4 else dark.value = !dark.value
+        val mode = if (dark.value) ThemeMode.Dark else ThemeMode.Light
+        source.current.value = when (theme.value) {
+            case 1 -> materialTheme(mode)
+            case 2 -> fluentTheme(mode)
+            case 3 -> macosTheme(mode)
+            else -> shadcnTheme(mode)
         }
+    }
+    fun currentView(): View = when (selected.value) {
+        case Performance -> performance.view()
+        case Finance -> finance.view()
+        case Hr -> hr.view()
+        case Inventory -> inventory.view()
+    }
 }
 
-internal class Gallery(private val model: GalleryModel, scope: ComponentScope): Component(scope) {
+internal class Gallery(private val model: GalleryModel, scope: ComponentScope) : Component(scope) {
     public override fun render(): View {
         val model = this.model
         val palette = model.source.current.value.tokens.palette
@@ -106,10 +93,7 @@ internal class Gallery(private val model: GalleryModel, scope: ComponentScope): 
                             variant = ButtonVariant.Outline
                         }
                         button(
-                            if (model.dark.value)
-                                "Light theme"
-                            else
-                                "Dark theme",
+                            if (model.dark.value) "Light theme" else "Dark theme",
                             { model.changeTheme(false) }
                         ) { variant = ButtonVariant.Outline }
                     }
@@ -134,21 +118,20 @@ internal class Gallery(private val model: GalleryModel, scope: ComponentScope): 
                                                 ]
                                             )
                                                 button(pageTitle(page), { model.select(page) }) {
-                                                    variant =
-                                                        if (model.selected.value == page)
-                                                            ButtonVariant.Default
-                                                        else
-                                                            ButtonVariant.Outline
+                                                    variant = if (model.selected.value == page)
+                                                        ButtonVariant.Default
+                                                    else
+                                                        ButtonVariant.Outline
                                                     style {
                                                         surface {
                                                             suggestedSize = Some(Size(184.0, 38.0))
                                                         }
                                                     }
-                                                    semantics =
-                                                        ComponentSemantics(
-                                                            automationId =
-                                                                Some(f"demo-nav-${pageTitle(page)}")
+                                                    semantics = ComponentSemantics(
+                                                        automationId = Some(
+                                                            f"demo-nav-${pageTitle(page)}"
                                                         )
+                                                    )
                                                 }
                                             add(
                                                 demoText(

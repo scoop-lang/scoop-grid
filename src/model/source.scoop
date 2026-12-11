@@ -25,10 +25,10 @@ public class GridResult<Row> internal constructor(
 internal class GridOrderedRows<Row>(
     private val source: TableSource<Row>,
     private val indices: Array<Long>
-): TableSource<Row> {
+) : TableSource<Row> {
     private val positions = HashMap<ViewKey, Long>()
     init {
-        for (index in 0L ..< indices.size)
+        for (index in 0L..<indices.size)
             positions.put(source.keyAt(indices[index]), index)
     }
     public override val count: Long get() = indices.size
@@ -41,7 +41,7 @@ internal class GridPageRows<Row>(
     private val source: TableSource<Row>,
     private val start: Long,
     public override val count: Long
-): TableSource<Row> {
+) : TableSource<Row> {
     private fun offset(index: Long): Long {
         gridRequire(index >= 0L && index < count, "grid row index is out of range")
         return start + index
@@ -50,9 +50,6 @@ internal class GridPageRows<Row>(
     public override fun rowAt(index: Long): Row = source.rowAt(offset(index))
     public override fun indexOfKey(key: ViewKey): Long? {
         val index = source.indexOfKey(key) ?: return None
-        return if (index >= start && index - start < count)
-            Some(index - start)
-        else
-            None
+        return if (index >= start && index - start < count) Some(index - start) else None
     }
 }

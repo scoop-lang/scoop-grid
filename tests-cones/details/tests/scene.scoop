@@ -1,4 +1,4 @@
-package scoop.grid.tests.details
+package scoop.tests.grid.details
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -6,9 +6,10 @@ import scoop.surface.FrameSubmission
 import scoop.ui.*
 import scoop.ui.component.button
 
-internal class DetailScene(private val probe: DetailProbe, scope: ComponentScope): Component(
-    scope
-) {
+internal class DetailScene(private val probe: DetailProbe, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
     public override fun render(): View {
         val probe = this.probe
         return direction(
@@ -30,9 +31,10 @@ internal class DetailScene(private val probe: DetailProbe, scope: ComponentScope
     }
 }
 
-private class DetailGrid(private val props: Props<DetailProbe>, scope: ComponentScope): Component(
-    scope
-) {
+private class DetailGrid(private val props: Props<DetailProbe>, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
     init {
         props.value.gridInput = Some(scope.input)
     }
@@ -62,7 +64,7 @@ private class DetailLayoutProps(
 private class DetailLayout(
     private val props: Props<DetailLayoutProps>,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     init {
         props.value.probe.frame = Some(scope)
     }
@@ -78,9 +80,9 @@ private class DetailLayout(
     public override fun scene(context: SceneContext, value: Unit) {
         val input = props.value
         context.children()
-        context.onFrameComplete {
-            frame -> if (
-                frame.submission ==
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission ==
                     FrameSubmission.Accepted &&
                     input.result ===
                     input.probe.model.result &&
@@ -88,8 +90,8 @@ private class DetailLayout(
                     input.probe.width.value &&
                     input.enabled ==
                     input.probe.enabled.value
-            )
-                input.probe.accepted()
-        }
+                )
+                    input.probe.accepted()
+            }
     }
 }

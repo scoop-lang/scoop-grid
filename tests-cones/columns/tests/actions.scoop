@@ -1,11 +1,10 @@
-package scoop.grid.tests.columns
+package scoop.tests.grid.columns
 
 import scoop.grid.*
 import scoop.test.*
 
 internal fun ColumnsProbe.accepted() {
-    if (finished || waiting || waitingInput || !(window?.isFocused ?: false))
-        return
+    if (finished || waiting || waitingInput || !(window?.isFocused ?: false)) return
     waiting = true
     retry = false
     when (phase) {
@@ -51,10 +50,7 @@ internal fun ColumnsProbe.accepted() {
 internal fun ColumnsProbe.completed(tag: Int, result: Int) {
     assertEquals(phase, tag)
     assertEquals(
-        if (phase == 30 || phase == 56 || phase == 60 || phase == 66)
-            0
-        else
-            1,
+        if (phase == 30 || phase == 56 || phase == 60 || phase == 66) 0 else 1,
         result,
         Some(f"action at ${phase}")
     )
@@ -66,14 +62,12 @@ internal fun ColumnsProbe.completed(tag: Int, result: Int) {
     phase += 1
     if (phase >= 127) {
         advanceReorder()
-        if (!finished && phase != 177 && phase != 198)
-            frame!!.requestFrame()
+        if (!finished && phase != 177 && phase != 198) frame!!.requestFrame()
         return
     }
     if (phase >= 76) {
         advanceResize()
-        if (!finished && phase != 126)
-            frame!!.requestFrame()
+        if (!finished && phase != 126) frame!!.requestFrame()
         return
     }
     when (phase) {
@@ -83,30 +77,38 @@ internal fun ColumnsProbe.completed(tag: Int, result: Int) {
             assertTrue(view!!.preedit())
             inputQueued()
         }
+
         case 31 -> {
             localized.value = false
             key(53, "\u001b")
         }
+
         case 42 -> width.value = 120.0
         case 43 -> localized.value = true
+
         case 47 -> {
             localized.value = false
             width.value = 500.0
         }
+
         case 49 -> localized.value = true
         case 53 -> localized.value = false
+
         case 55 -> {
             assertTrue(handle.beginEdit(address));
             editor!!.state.replaceAll("bad")
         }
+
         case 58 -> editor!!.state.replaceAll("123")
+
         case 61 -> {
             val next = pendingRows!!;
             assertTrue(pending!!.accept(next));
             rows = next
         }
-        case 64 -> selected.value =
-            DataGridState(
+
+        case 64 ->
+            selected.value = DataGridState(
                 rows,
                 columnDefinitions(this),
                 columnQuery(),
@@ -114,19 +116,22 @@ internal fun ColumnsProbe.completed(tag: Int, result: Int) {
             )
         case 65 -> enabled.value = false
         case 67 -> enabled.value = true
+
         case 69 -> {
             val states = model.columnState
-            model.setColumnStates(
-                Array<GridColumnState>(states.size) {
-                    index -> GridColumnState(
-                        states[index].id,
-                        false,
-                        states[index].width,
-                        states[index].pin
-                    )
-                }
-            )
+            model
+                .setColumnStates(
+                    Array<GridColumnState>(states.size) { index ->
+                        GridColumnState(
+                            states[index].id,
+                            false,
+                            states[index].width,
+                            states[index].pin
+                        )
+                    }
+                )
         }
+
         else -> {}
     }
     frame!!.requestFrame()

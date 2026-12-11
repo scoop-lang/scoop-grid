@@ -5,20 +5,15 @@ import scoop.test.*
 import scoop.ui.*
 import scoop.ui.component.*
 
-private class StatisticsRows(public override val count: Long, val offset: Long = 0L): TableSource<
-    Long
-> {
+private class StatisticsRows(public override val count: Long, val offset: Long = 0L) :
+    TableSource<Long> {
     var reads = 0L
     var onRead: (() -> Unit)? = None
     public override fun keyAt(index: Long): ViewKey = ViewKey.Number(index)
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val index) -> if (index >= 0L && index < count)
-                Some(index)
-            else
-                None
-            else -> None
-        }
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val index) -> if (index >= 0L && index < count) Some(index) else None
+        else -> None
+    }
     public override fun rowAt(index: Long): Long {
         reads += 1L
         val action = onRead
@@ -43,19 +38,18 @@ private class GridStatisticsTest {
     @Test
     fun `integer totals and extrema remain exact beyond double precision and signed long sums`() {
         val rows = StatisticsRows(2L)
-        val model =
-            DataGridState(
-                rows,
-                [
-                    gridColumn<Long, Long>(
-                        GridColumnId("integer"),
-                        "Integer",
-                        { _ -> Long.MAX_VALUE },
-                        gridLongValues(),
-                        cell = Some { _ -> fail(Some("statistics created a view")) }
-                    )
-                ]
-            )
+        val model = DataGridState(
+            rows,
+            [
+                gridColumn<Long, Long>(
+                    GridColumnId("integer"),
+                    "Integer",
+                    { _ -> Long.MAX_VALUE },
+                    gridLongValues(),
+                    cell = Some { _ -> fail(Some("statistics created a view")) }
+                )
+            ]
+        )
         assertEquals(None, model.rangeStatistics()?.count)
         assertEquals(0L, rows.reads)
         model.setCellRange(Some(statisticsRange(0L, 1L)))
@@ -74,43 +68,31 @@ private class GridStatisticsTest {
     fun `mixed decimal and integer values use numeric data and never formatted labels`() {
         val rows = StatisticsRows(2L)
         val native = gridLongValues()
-        val values =
-            GridValues<Long>(
-                native.kind,
-                { _ -> throw IllegalStateException(Some("statistics formatted a value")) },
-                native.compare,
-                native.literal,
-                native.encode,
-                number = native.number
-            )
-        val model =
-            DataGridState(
-                rows,
-                [
-                    gridColumn<Long, Long>(
-                        GridColumnId("integer"),
-                        "Integer",
-                        {
-                            row -> if (row == 0L)
-                                9007199254740993L
-                            else
-                                -9007199254740992L
-                        },
-                        values
-                    ),
-                    gridColumn<Long, Double>(
-                        GridColumnId("decimal"),
-                        "Decimal",
-                        {
-                            row -> if (row == 0L)
-                                0.1
-                            else
-                                0.2
-                        },
-                        gridDoubleValues()
-                    )
-                ]
-            )
+        val values = GridValues<Long>(
+            native.kind,
+            { _ -> throw IllegalStateException(Some("statistics formatted a value")) },
+            native.compare,
+            native.literal,
+            native.encode,
+            number = native.number
+        )
+        val model = DataGridState(
+            rows,
+            [
+                gridColumn<Long, Long>(
+                    GridColumnId("integer"),
+                    "Integer",
+                    { row -> if (row == 0L) 9007199254740993L else -9007199254740992L },
+                    values
+                ),
+                gridColumn<Long, Double>(
+                    GridColumnId("decimal"),
+                    "Decimal",
+                    { row -> if (row == 0L) 0.1 else 0.2 },
+                    gridDoubleValues()
+                )
+            ]
+        )
         model.setCellRange(Some(statisticsRange(0L, 1L, endColumn = "decimal")))
         val result = model.rangeStatistics()!!
         assertEquals(BigInteger(4L), result.count)
@@ -124,34 +106,28 @@ private class GridStatisticsTest {
     @Test
     fun `missing text and action cells do not count and empty numeric sets have no extrema`() {
         val rows = StatisticsRows(3L)
-        val model =
-            DataGridState(
-                rows,
-                [
-                    gridColumn<Long, Long?>(
-                        GridColumnId("integer"),
-                        "Integer",
-                        {
-                            row -> if (row == 1L)
-                                None
-                            else
-                                Some(row)
-                        },
-                        nullableGridValues(gridLongValues())
-                    ),
-                    gridColumn<Long, String>(
-                        GridColumnId("text"),
-                        "Text",
-                        { _ -> "123" },
-                        gridTextValues()
-                    ),
-                    gridActionColumn<Long>(
-                        GridColumnId("action"),
-                        "Action",
-                        { _ -> fail(Some("statistics created an action")) }
-                    )
-                ]
-            )
+        val model = DataGridState(
+            rows,
+            [
+                gridColumn<Long, Long?>(
+                    GridColumnId("integer"),
+                    "Integer",
+                    { row -> if (row == 1L) None else Some(row) },
+                    nullableGridValues(gridLongValues())
+                ),
+                gridColumn<Long, String>(
+                    GridColumnId("text"),
+                    "Text",
+                    { _ -> "123" },
+                    gridTextValues()
+                ),
+                gridActionColumn<Long>(
+                    GridColumnId("action"),
+                    "Action",
+                    { _ -> fail(Some("statistics created an action")) }
+                )
+            ]
+        )
         model.setCellRange(Some(statisticsRange(0L, 2L, endColumn = "action")))
         val result = model.rangeStatistics()!!
         assertEquals(BigInteger(2L), result.count)
@@ -171,19 +147,18 @@ private class GridStatisticsTest {
     @Test
     fun `statistics reads only the requested huge-source window and keeps its captured result`() {
         val rows = StatisticsRows(100000000L)
-        val model =
-            DataGridState(
-                rows,
-                [
-                    gridColumn<Long, Long>(
-                        GridColumnId("integer"),
-                        "Integer",
-                        { row -> row },
-                        gridLongValues()
-                    )
-                ],
-                pinnedRows = GridPinnedRows([ViewKey.Number(99999999L)])
-            )
+        val model = DataGridState(
+            rows,
+            [
+                gridColumn<Long, Long>(
+                    GridColumnId("integer"),
+                    "Integer",
+                    { row -> row },
+                    gridLongValues()
+                )
+            ],
+            pinnedRows = GridPinnedRows([ViewKey.Number(99999999L)])
+        )
         model.setCellRange(Some(statisticsRange(49999999L, 50000001L)))
         val result = model.rangeStatistics()!!
         assertEquals(BigDecimal(150000000L), result.sum)
@@ -201,51 +176,47 @@ private class GridStatisticsTest {
     @Test
     fun `nonfinite or failed numeric input does not become a successful zero and averages round explicitly`() {
         val rows = StatisticsRows(3L)
-        val model =
-            DataGridState(
-                rows,
-                [
-                    gridColumn<Long, Double>(
-                        GridColumnId("integer"),
-                        "Number",
-                        {
-                            row -> if (row == 0L)
-                                1.0
-                            else
-                                0.0
-                        },
-                        gridDoubleValues()
-                    )
-                ]
-            )
+        val model = DataGridState(
+            rows,
+            [
+                gridColumn<Long, Double>(
+                    GridColumnId("integer"),
+                    "Number",
+                    { row -> if (row == 0L) 1.0 else 0.0 },
+                    gridDoubleValues()
+                )
+            ]
+        )
         model.setCellRange(Some(statisticsRange(0L, 2L)))
         assertEquals(
             Some(BigDecimal.parse("0.3333333333333333333333333333333333")),
             model.rangeStatistics()!!.average
         )
-        model.replaceColumns(
-            [
-                gridColumn<Long, Double>(
-                    GridColumnId("integer"),
-                    "Number",
-                    { _ -> Double.NaN },
-                    gridDoubleValues()
-                )
-            ]
-        )
+        model
+            .replaceColumns(
+                [
+                    gridColumn<Long, Double>(
+                        GridColumnId("integer"),
+                        "Number",
+                        { _ -> Double.NaN },
+                        gridDoubleValues()
+                    )
+                ]
+            )
         val range = model.cellRange
         assertFailsWith<IllegalArgumentException> { model.rangeStatistics() }
         assertEquals(range, model.cellRange)
-        model.replaceColumns(
-            [
-                gridColumn<Long, Long>(
-                    GridColumnId("integer"),
-                    "Integer",
-                    { _ -> throw IllegalStateException(Some("numeric read failed")) },
-                    gridLongValues()
-                )
-            ]
-        )
+        model
+            .replaceColumns(
+                [
+                    gridColumn<Long, Long>(
+                        GridColumnId("integer"),
+                        "Integer",
+                        { _ -> throw IllegalStateException(Some("numeric read failed")) },
+                        gridLongValues()
+                    )
+                ]
+            )
         assertFailsWith<IllegalStateException> { model.rangeStatistics() }
         assertEquals(range, model.cellRange)
     }

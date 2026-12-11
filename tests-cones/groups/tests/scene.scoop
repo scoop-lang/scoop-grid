@@ -1,13 +1,14 @@
-package scoop.grid.tests.groups
+package scoop.tests.grid.groups
 
 import scoop.graphics.*
 import scoop.grid.*
 import scoop.surface.FrameSubmission
 import scoop.ui.*
 
-internal class GroupsScene(private val probe: GroupsProbe, scope: ComponentScope): Component(
-    scope
-) {
+internal class GroupsScene(private val probe: GroupsProbe, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
     public override fun render(): View {
         val probe = this.probe
         return direction(
@@ -35,9 +36,10 @@ internal class GroupsScene(private val probe: GroupsProbe, scope: ComponentScope
     }
 }
 
-private class GroupsLayout(private val probe: GroupsProbe, scope: ComponentScope): Element<Unit>(
-    scope
-) {
+private class GroupsLayout(private val probe: GroupsProbe, scope: ComponentScope) :
+    Element<Unit>(
+        scope
+    ) {
     init {
         probe.frame = Some(scope)
     }
@@ -52,9 +54,9 @@ private class GroupsLayout(private val probe: GroupsProbe, scope: ComponentScope
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            frame -> if (frame.submission == FrameSubmission.Accepted)
-                probe.accepted()
-        }
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission == FrameSubmission.Accepted) probe.accepted()
+            }
     }
 }

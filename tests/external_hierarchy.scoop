@@ -10,9 +10,11 @@ private class GridExternalHierarchyTest {
         val probe = ExternalProbe()
         val model = probe.model(tree = true)
         val consumer = probe.attach(model)
-        probe.last.complete(
-            GridExternalPage([externalItem(0L, true), externalItem(9L)], Some(2L), true)
-        )
+        probe
+            .last
+            .complete(
+                GridExternalPage([externalItem(0L, true), externalItem(9L)], Some(2L), true)
+            )
         val parent = GridRowKey.Data(ViewKey.Number(0L))
         assertEquals(2L, model.result.rows.count)
         assertTrue(model.setExpanded(parent, true))
@@ -48,19 +50,21 @@ private class GridExternalHierarchyTest {
         val consumer = probe.attach(model)
         val path = externalPath(7L)
         val group = gridExternalGroup(path, "Same label", Some(2L))
-        probe.last.complete(
-            GridExternalPage(
-                [
-                    GridExternalItem<Long>(
-                        GridRow.Group(group),
-                        true,
-                        members = Some([ViewKey.Number(10L), ViewKey.Number(11L)])
-                    )
-                ],
-                Some(1L),
-                true
+        probe
+            .last
+            .complete(
+                GridExternalPage(
+                    [
+                        GridExternalItem<Long>(
+                            GridRow.Group(group),
+                            true,
+                            members = Some([ViewKey.Number(10L), ViewKey.Number(11L)])
+                        )
+                    ],
+                    Some(1L),
+                    true
+                )
             )
-        )
         assertEquals(0L, model.groupSelectableRows(path))
         assertFalse(model.selectGroupRows(path, true))
         assertTrue(model.setExpanded(GridRowKey.Group(path), true))
@@ -81,9 +85,11 @@ private class GridExternalHierarchyTest {
         val model = probe.model(tree = true)
         val consumer = probe.attach(model)
         val key = ViewKey.Text("父亲🙂:1")
-        probe.last.complete(
-            GridExternalPage([GridExternalItem(GridRow.Data(8L, key), true)], Some(1L), true)
-        )
+        probe
+            .last
+            .complete(
+                GridExternalPage([GridExternalItem(GridRow.Data(8L, key), true)], Some(1L), true)
+            )
         model.setExpanded(GridRowKey.Data(key), true)
         val position = externalPosition(0L, GridExternalBranch.Tree(key))
         val row = GridRowKey.Unloaded(position)

@@ -1,4 +1,4 @@
-package scoop.grid.tests.performance
+package scoop.tests.grid.performance
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -10,7 +10,7 @@ internal class PerfScene(
     private val probe: PerfProbe,
     private val sample: PerfSample,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     public override fun render(): View {
         val sample = this.sample
         return element(
@@ -19,20 +19,15 @@ internal class PerfScene(
                 dataGrid(sample.model) {
                     width = Some(1200.0)
                     height = 600.0
-                    rowHeight =
-                        if (sample.configuration.controls)
-                            48.0
-                        else
-                            28.0
+                    rowHeight = if (sample.configuration.controls) 48.0 else 28.0
                     headerHeight = 32.0
                     overscan = 56.0
                     handle = Some(sample.handle)
                     scroll = Some(sample.scroll)
-                    rowSizing =
-                        if (sample.configuration.contentHeight)
-                            GridRowSizing.Content([GridColumnId("c2"), GridColumnId("c150")])
-                        else
-                            GridRowSizing.Fixed
+                    rowSizing = if (sample.configuration.contentHeight)
+                        GridRowSizing.Content([GridColumnId("c2"), GridColumnId("c150")])
+                    else
+                        GridRowSizing.Fixed
                 }
             ]
         )
@@ -43,7 +38,7 @@ private class PerfFrame(
     private val probe: PerfProbe,
     private val sample: PerfSample,
     scope: ComponentScope
-): Element<MonotonicInstant>(scope) {
+) : Element<MonotonicInstant>(scope) {
     init {
         probe.frame = Some(scope)
     }
@@ -60,9 +55,10 @@ private class PerfFrame(
         sample.cells.epoch += 1L
         val epoch = sample.cells.epoch
         context.children()
-        context.onFrameComplete {
-            completion -> if (completion.submission == FrameSubmission.Accepted)
-                probe.accepted(sample, epoch, elapsedNs(started))
-        }
+        context
+            .onFrameComplete { completion ->
+                if (completion.submission == FrameSubmission.Accepted)
+                    probe.accepted(sample, epoch, elapsedNs(started))
+            }
     }
 }

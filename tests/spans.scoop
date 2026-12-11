@@ -7,8 +7,9 @@ import scoop.ui.LayoutDirection
 
 private fun spanId(value: Long): GridColumnId = GridColumnId(f"c${value}")
 
-private fun spanMembers(values: Array<Long>): GridColumnSpan =
-    GridColumnSpan(Array<GridColumnId>(values.size) { at -> spanId(values[at]) })
+private fun spanMembers(values: Array<Long>): GridColumnSpan = GridColumnSpan(
+    Array<GridColumnId>(values.size) { at -> spanId(values[at]) }
+)
 
 private fun spanState(
     value: Long,
@@ -51,13 +52,12 @@ private class GridColumnSpanTest {
             val columns = GridSpanColumns(states)
             val cells = columns.resolve([span])
             assertEquals(columns.count, cells.count)
-            for (at in 0L ..< cells.columns)
+            for (at in 0L..<cells.columns)
                 assertEquals(1L, cells.span(at).count)
         }
-        val separated =
-            GridSpanColumns(
-                [spanState(0L, pin = GridPin.End), spanState(1L), spanState(2L, pin = GridPin.End)]
-            )
+        val separated = GridSpanColumns(
+            [spanState(0L, pin = GridPin.End), spanState(1L), spanState(2L, pin = GridPin.End)]
+        )
         val restored = separated.resolve([span])
         assertEquals(1L, restored.span(2L).column)
         assertEquals(2L, restored.span(2L).count)
@@ -68,22 +68,21 @@ private class GridColumnSpanTest {
     @Test
     fun `dense row sources preserve only anchors across several disjoint spans`() {
         val columns = GridSpanColumns(Array<GridColumnState>(12L) { at -> spanState(at) })
-        val cells =
-            columns.resolve(
+        val cells = columns
+            .resolve(
                 [spanMembers([8L, 9L, 10L, 11L]), spanMembers([1L, 2L, 3L]), spanMembers([5L, 6L])]
             )
         val actual = [0L, 1L, 4L, 5L, 7L, 8L]
         val anchors = [0L, 1L, 1L, 1L, 4L, 5L, 5L, 7L, 8L, 8L, 8L, 8L]
         assertEquals(actual.size, cells.count)
-        for (item in 0L ..< actual.size) {
+        for (item in 0L..<actual.size) {
             assertEquals(actual[item], cells.columnIndex(item))
             assertEquals(Some(item), cells.itemIndex(actual[item]))
         }
-        for (column in 0L ..< anchors.size) {
+        for (column in 0L..<anchors.size) {
             assertEquals(anchors[column], cells.span(column).column)
             assertEquals(anchors[column], cells.columnIndex(cells.anchorItem(column)))
-            if (column != anchors[column])
-                assertEquals(None, cells.itemIndex(column))
+            if (column != anchors[column]) assertEquals(None, cells.itemIndex(column))
         }
         val contributors = HashSet<Long>()
         contributors.add(3L)

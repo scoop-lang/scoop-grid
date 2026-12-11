@@ -19,7 +19,7 @@ internal class GridExternalRows<Row>(
     rootStart: Long,
     rootCount: Long,
     private val expanded: GridExpandedRows
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val segments = ArrayList<GridExternalSegment>()
     private val ends = ArrayList<Long>()
     private val positions = HashMap<ViewKey, Long>()
@@ -49,14 +49,15 @@ internal class GridExternalRows<Row>(
                         )
                     )
                     if (offset + 1L < stop)
-                        stack.add(
-                            GridExternalSegment(
-                                visit.branch,
-                                offset + 1L,
-                                stop - offset - 1L,
-                                visit.level
+                        stack
+                            .add(
+                                GridExternalSegment(
+                                    visit.branch,
+                                    offset + 1L,
+                                    stop - offset - 1L,
+                                    visit.level
+                                )
                             )
-                        )
                     val next = child!!
                     val count = snapshot.data(next).extent
                     if (count > 0L)
@@ -66,8 +67,7 @@ internal class GridExternalRows<Row>(
                 }
                 at += 1L
             }
-            if (!split)
-                append(visit)
+            if (!split) append(visit)
         }
     }
     private fun append(segment: GridExternalSegment) {
@@ -96,34 +96,26 @@ internal class GridExternalRows<Row>(
         var right = ends.size
         while (left < right) {
             val middle = left + (right - left) / 2L
-            if (ends[middle] <= index)
-                left = middle + 1L
-            else
-                right = middle
+            if (ends[middle] <= index) left = middle + 1L else right = middle
         }
         return left
     }
-    private fun beginning(at: Long): Long =
-        if (at == 0L)
-            0L
-        else
-            ends[at - 1L]
+    private fun beginning(at: Long): Long = if (at == 0L) 0L else ends[at - 1L]
     fun position(index: Long): GridExternalPosition {
         val at = segmentAt(index)
         val segment = segments[at]
         return GridExternalPosition(segment.branch, segment.start + index - beginning(at))
     }
     fun indexOfPosition(value: GridExternalPosition): Long? {
-        for (at in 0L ..< segments.size) {
+        for (at in 0L..<segments.size) {
             val segment = segments[at]
-            if (
-                segment.branch ==
-                    value.branch &&
-                    value.offset >=
-                    segment.start &&
-                    value.offset -
-                    segment.start <
-                    segment.count
+            if (segment.branch ==
+                value.branch &&
+                value.offset >=
+                segment.start &&
+                value.offset -
+                segment.start <
+                segment.count
             )
                 return Some(beginning(at) + value.offset - segment.start)
         }
@@ -146,23 +138,18 @@ internal class GridExternalRows<Row>(
             case Some(_) -> return loaded;
             case None -> {}
         }
-        val text =
-            when (key) {
-                case Text(val value) -> value;
-                else -> return None
-            }
-        if (!text.startsWith("u"))
-            return None
-        for (at in 0L ..< segments.size) {
+        val text = when (key) {
+            case Text(val value) -> value;
+            else -> return None
+        }
+        if (!text.startsWith("u")) return None
+        for (at in 0L..<segments.size) {
             val segment = segments[at]
             val prefix = f"u${segment.branch.encoded}:"
-            if (!text.startsWith(prefix))
-                continue
+            if (!text.startsWith(prefix)) continue
             val offset = text.substring(prefix.charLength).toLongOrNone() ?: continue
-            if (offset < segment.start || offset - segment.start >= segment.count)
-                continue
-            if (snapshot.data(segment.branch).items.containsKey(offset))
-                return None
+            if (offset < segment.start || offset - segment.start >= segment.count) continue
+            if (snapshot.data(segment.branch).items.containsKey(offset)) return None
             return Some(beginning(at) + offset - segment.start)
         }
         return None
@@ -171,14 +158,11 @@ internal class GridExternalRows<Row>(
         val segment = segments[segmentAt(index)]
         val at = position(index)
         val item = snapshot.data(at.branch).items[at.offset]
-        val expansion =
-            when (item) {
-                case Some(val row) -> if (row.hasChildren)
-                    Some(expanded.contains(row.row.key))
-                else
-                    None
-                case None -> None
-            }
+        val expansion = when (item) {
+            case Some(val row) ->
+                if (row.hasChildren) Some(expanded.contains(row.row.key)) else None
+            case None -> None
+        }
         return if (snapshot.source.treeColumn != None || snapshot.query.grouping.size > 0L)
             Some(
                 GridRowHierarchy(
@@ -197,19 +181,17 @@ internal class GridExternalRows<Row>(
             "invalid external result range"
         )
         val result = ArrayList<GridExternalRange>()
-        if (count == 0L)
-            return []
+        if (count == 0L) return []
         var at = segmentAt(start)
         while (at < segments.size && beginning(at) < start + count) {
             val segment = segments[at]
             val begin = max(start, beginning(at))
             val end = min(start + count, ends[at])
-            val range =
-                GridExternalRange(
-                    segment.branch,
-                    segment.start + begin - beginning(at),
-                    end - begin
-                )
+            val range = GridExternalRange(
+                segment.branch,
+                segment.start + begin - beginning(at),
+                end - begin
+            )
             for (gap in snapshot.data(segment.branch).missing(range))
                 result.add(gap)
             at += 1L
@@ -222,9 +204,9 @@ internal class GridExternalRows<Row>(
         for (index in loaded)
             when (rowAt(index)) {
                 case Data(val row, val key) -> {
-                    if (!(hierarchyAt(index)?.contextOnly ?: false))
-                        result.add((key, row))
+                    if (!(hierarchyAt(index)?.contextOnly ?: false)) result.add((key, row))
                 }
+
                 else -> {}
             }
         return GridExternalRecords(result.toArray())
@@ -234,17 +216,17 @@ internal class GridExternalRows<Row>(
 private class GridExternalAvailable<Row>(
     private val source: GridRowSource<Row>,
     private val indices: Array<Long>
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val positions = HashMap<ViewKey, Long>()
     init {
-        for (at in 0L ..< indices.size)
+        for (at in 0L..<indices.size)
             positions.put(source.keyAt(indices[at]), at)
     }
     public override val count: Long get() = indices.size
     public override fun infoAt(index: Long): GridRowInfo = source.infoAt(indices[index])
     public override fun rowAt(index: Long): GridRow<Row> = source.rowAt(indices[index])
     public override fun keyAt(index: Long): ViewKey = source.keyAt(indices[index])
-    public override fun hierarchyAt(index: Long): GridRowHierarchy? =
-        source.hierarchyAt(indices[index])
+    public override fun hierarchyAt(index: Long): GridRowHierarchy? = source
+        .hierarchyAt(indices[index])
     public override fun indexOfKey(key: ViewKey): Long? = positions[key]
 }

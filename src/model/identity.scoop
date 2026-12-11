@@ -2,29 +2,29 @@ package scoop.grid
 
 import scoop.ui.ViewKey
 
-public class GridColumnId public constructor(public val key: GridColumnKey): Equals<
-    GridColumnId
->, Hash {
-    public constructor(value: String): this(GridColumnKey.Source(value)) {}
+public class GridColumnId public constructor(public val key: GridColumnKey) :
+    Equals<GridColumnId>,
+    Hash {
+    public constructor(value: String) : this(GridColumnKey.Source(value)) {}
     init {
         when (key) {
             case Source(val value) -> gridRequire(value != "", "grid column id must not be empty")
             else -> {}
         }
     }
-    public val value: String get() =
-        when (key) {
+    public val value: String
+        get() = when (key) {
             case Source(val value) -> value
             case Pivot(val value) -> f"pivot:${value.encoded}"
             case PivotLabel -> "pivot:label"
         }
-    public val isSource: Boolean get() =
-        when (key) {
+    public val isSource: Boolean
+        get() = when (key) {
             case Source(_) -> true
             else -> false
         }
-    internal val encoded: String get() =
-        when (key) {
+    internal val encoded: String
+        get() = when (key) {
             case Source(val value) -> f"s${value}"
             case Pivot(val value) -> f"p${value.encoded}"
             case PivotLabel -> "l"
@@ -35,15 +35,12 @@ public class GridColumnId public constructor(public val key: GridColumnKey): Equ
 }
 
 internal fun gridRequire(condition: Boolean, message: String) {
-    if (!condition)
-        throw IllegalArgumentException(Some(message))
+    if (!condition) throw IllegalArgumentException(Some(message))
 }
 
-internal fun <T: Equals<T>> gridArrayEqual(left: Array<T>, right: Array<T>): Boolean {
-    if (left.size != right.size)
-        return false
-    for (index in 0L ..< left.size)
-        if (left[index] != right[index])
-            return false
+internal fun <T : Equals<T>> gridArrayEqual(left: Array<T>, right: Array<T>): Boolean {
+    if (left.size != right.size) return false
+    for (index in 0L..<left.size)
+        if (left[index] != right[index]) return false
     return true
 }

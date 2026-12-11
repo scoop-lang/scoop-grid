@@ -21,10 +21,11 @@ internal fun <Row> gridRestoreQuery(
     val filter = gridRestoreFilter(saved.filter, columns, [], issues, external) ?: GridFilter.All
     var quickFilter = saved.quickFilter
     when (external) {
-        case Some(val source) -> if (quickFilter != "" && !source.quickFilter) {
-            quickFilter = ""
-            issues.add(GridRestoreIssue(GridStatePart.QuickFilter, "外部来源未声明快速筛选"))
-        }
+        case Some(val source) ->
+            if (quickFilter != "" && !source.quickFilter) {
+                quickFilter = ""
+                issues.add(GridRestoreIssue(GridStatePart.QuickFilter, "外部来源未声明快速筛选"))
+            }
         case None -> {}
     }
     val aggregations = ArrayList<GridAggregationSelection>()
@@ -33,24 +34,22 @@ internal fun <Row> gridRestoreQuery(
         val definition = columns.find(entry.column)
         var allowed = false
         when (definition) {
-            case Some(val column) -> when (gridFindAggregation(column, entry.operation)) {
-                case Some(_) -> allowed = true
-                case None -> {}
-            }
+            case Some(val column) ->
+                when (gridFindAggregation(column, entry.operation)) {
+                    case Some(_) -> allowed = true
+                    case None -> {}
+                }
             case None -> {}
         }
         if (!metrics.add(entry.column) || !allowed)
-            issues.add(
-                GridRestoreIssue(GridStatePart.Aggregation(entry.column), "聚合列重复、已移除或不再允许该操作")
-            )
+            issues
+                .add(
+                    GridRestoreIssue(GridStatePart.Aggregation(entry.column), "聚合列重复、已移除或不再允许该操作")
+                )
         else
             aggregations.add(entry)
     }
-    val grouping =
-        if (treeMode)
-            []
-        else
-            gridSurvivingGrouping(saved.grouping, columns)
+    val grouping = if (treeMode) [] else gridSurvivingGrouping(saved.grouping, columns)
     val groupIds = HashSet<GridColumnId>()
     for (id in grouping)
         groupIds.add(id)
@@ -58,17 +57,18 @@ internal fun <Row> gridRestoreQuery(
     for (id in saved.grouping)
         if (!seenGroups.add(id) || !groupIds.contains(id))
             issues.add(GridRestoreIssue(GridStatePart.Grouping(id), "分组列重复、已移除或不允许分组"))
-    val groupSorting =
-        gridSurvivingGroupSorting(saved.groupSorting, grouping, aggregations.toArray())
+    val groupSorting = gridSurvivingGroupSorting(
+        saved.groupSorting,
+        grouping,
+        aggregations.toArray()
+    )
     val usedSorts = ArrayList<GridGroupSort>()
     for (sort in saved.groupSorting) {
         var valid = false
         for (kept in groupSorting)
-            if (kept == sort)
-                valid = true
+            if (kept == sort) valid = true
         for (prior in usedSorts)
-            if (prior.column == sort.column && prior.by == sort.by)
-                valid = false
+            if (prior.column == sort.column && prior.by == sort.by) valid = false
         if (valid)
             usedSorts.add(sort)
         else
@@ -95,40 +95,44 @@ private fun <Row> gridRestoreFilter(
     path: Array<Long>,
     issues: ArrayList<GridRestoreIssue>,
     external: GridExternalSource<Row>?
-): GridFilter? =
-    when (value) {
-        case All -> Some(value)
-        case Column(val id, val condition) -> {
-            val definition = columns.find(id)
-            if (!(definition?.filterable ?: false)) {
-                issues.add(GridRestoreIssue(GridStatePart.Filter(path), "筛选列已移除或不可筛选"))
-                None
-            } else {
-                try {
-                    when (external) {
-                        case Some(val source) -> {
-                            val config = gridExternalFilter(source, id)
-                            gridRequire(
-                                gridAllowsFilter(
-                                    config?.operations ?: [],
-                                    gridFilterOperator(condition)
-                                ),
-                                "外部来源未声明该筛选操作"
-                            )
-                        }
-                        case None -> {}
+): GridFilter? = when (value) {
+    case All -> Some(value)
+
+    case Column(val id, val condition) -> {
+        val definition = columns.find(id)
+        if (!(definition?.filterable ?: false)) {
+            issues.add(GridRestoreIssue(GridStatePart.Filter(path), "筛选列已移除或不可筛选"))
+            None
+        } else {
+            try {
+                when (external) {
+                    case Some(val source) -> {
+                        val config = gridExternalFilter(source, id)
+                        gridRequire(
+                            gridAllowsFilter(
+                                config?.operations ?: [],
+                                gridFilterOperator(condition)
+                            ),
+                            "外部来源未声明该筛选操作"
+                        )
                     }
-                    definition!!.predicate(condition)
-                    Some(value)
-                } catch (error: IllegalArgumentException) {
-                    issues.add(
+
+                    case None -> {}
+                }
+                definition!!.predicate(condition)
+                Some(value)
+            } catch (error: IllegalArgumentException) {
+                issues
+                    .add(
                         GridRestoreIssue(GridStatePart.Filter(path), error.message ?: "筛选条件与当前列不相容")
                     )
-                    None
-                }
+                None
             }
         }
-        case And(val children) -> gridRestoreFilterChildren(
+    }
+
+    case And(val children) ->
+        gridRestoreFilterChildren(
             children,
             columns,
             path,
@@ -136,7 +140,8 @@ private fun <Row> gridRestoreFilter(
             true,
             external
         )
-        case Or(val children) -> gridRestoreFilterChildren(
+    case Or(val children) ->
+        gridRestoreFilterChildren(
             children,
             columns,
             path,
@@ -144,7 +149,7 @@ private fun <Row> gridRestoreFilter(
             false,
             external
         )
-    }
+}
 
 private fun <Row> gridRestoreFilterChildren(
     children: Array<GridFilter>,
@@ -159,26 +164,18 @@ private fun <Row> gridRestoreFilterChildren(
         return None
     }
     val kept = ArrayList<GridFilter>()
-    for (index in 0L ..< children.size) {
-        val childPath =
-            Array<Long>(path.size + 1L) {
-                at -> if (at == path.size)
-                    index
-                else
-                    path[at]
-            }
+    for (index in 0L..<children.size) {
+        val childPath = Array<Long>(path.size + 1L) { at ->
+            if (at == path.size) index else path[at]
+        }
         when (gridRestoreFilter(children[index], columns, childPath, issues, external)) {
             case Some(val child) -> kept.add(child)
             case None -> {}
         }
     }
-    if (kept.size == 0L)
-        return None
+    if (kept.size == 0L) return None
     return Some(
-        if (conjunction)
-            GridFilter.And(kept.toArray())
-        else
-            GridFilter.Or(kept.toArray())
+        if (conjunction) GridFilter.And(kept.toArray()) else GridFilter.Or(kept.toArray())
     )
 }
 

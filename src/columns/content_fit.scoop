@@ -10,11 +10,11 @@ public enum GridColumnFitResult {
 public class GridColumnFit internal constructor(
     initial: GridColumnFitResult = GridColumnFitResult.Pending,
     private var onComplete: (() -> Unit)? = None
-): Closeable {
+) : Closeable {
     private val outcome = state(initial)
     public val result: GridColumnFitResult get() = outcome.value
-    public val isPending: Boolean get() =
-        when (result) {
+    public val isPending: Boolean
+        get() = when (result) {
             case Pending -> true
             else -> false
         }
@@ -24,8 +24,7 @@ public class GridColumnFit internal constructor(
     }
     internal fun complete(value: GridColumnFitResult): Boolean {
         outcome.checkMutation()
-        if (!isPending)
-            return false
+        if (!isPending) return false
         val notify = onComplete
         onComplete = None
         outcome.value = value
@@ -34,8 +33,9 @@ public class GridColumnFit internal constructor(
     }
 }
 
-internal fun gridRejectedColumnFit(message: String): GridColumnFit =
-    GridColumnFit(GridColumnFitResult.Rejected(message))
+internal fun gridRejectedColumnFit(message: String): GridColumnFit = GridColumnFit(
+    GridColumnFitResult.Rejected(message)
+)
 
 internal class GridColumnProbe(val fit: GridColumnFit, val column: Long, val rows: Array<Long>)
 

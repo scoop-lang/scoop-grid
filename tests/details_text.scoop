@@ -10,13 +10,12 @@ private class GridDetailsTextTest {
     @Test
     fun `copy statistics find and CSV skip detail payloads and preserve real row counts`() {
         val source = DetailSource(3L)
-        val model =
-            DataGridState(
-                source,
-                detailColumns(),
-                details = Some(detailDefinition<Long>()),
-                expandedDetails = [ViewKey.Number(0L), ViewKey.Number(2L)]
-            )
+        val model = DataGridState(
+            source,
+            detailColumns(),
+            details = Some(detailDefinition<Long>()),
+            expandedDetails = [ViewKey.Number(0L), ViewKey.Number(2L)]
+        )
         val range = GridCellRange(detailAddress(0L), detailAddress(2L))
         assertTrue(model.setCellRange(Some(range)))
         assertEquals(Some("0\n1\n2"), model.copyText())
@@ -46,13 +45,12 @@ private class GridDetailsTextTest {
 
     @Test
     fun `row page edge and Tab navigation skip details including the final item`() {
-        val model =
-            DataGridState(
-                DetailSource(3L),
-                detailColumns(),
-                details = Some(detailDefinition<Long>()),
-                expandedDetails = [ViewKey.Number(0L), ViewKey.Number(2L)]
-            )
+        val model = DataGridState(
+            DetailSource(3L),
+            detailColumns(),
+            details = Some(detailDefinition<Long>()),
+            expandedDetails = [ViewKey.Number(0L), ViewKey.Number(2L)]
+        )
         val rows = model.result.rows
         assertEquals(5L, rows.count)
         assertEquals(

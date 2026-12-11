@@ -14,8 +14,9 @@ public class GridFilterLabels public constructor(
     public val allConditions: String = "所有条件（AND）",
     public val anyCondition: String = "任一条件（OR）",
     public val groupTitle: (String) -> String = { path -> f"条件组 ${path}" },
-    public val conditionTitle: (String, String) -> String =
-        { path, column -> f"条件 ${path} ${column}" },
+    public val conditionTitle: (String, String) -> String = { path, column ->
+        f"条件 ${path} ${column}"
+    },
     public val joinName: (String) -> String = { title -> f"${title} 组合方式" },
     public val removeGroup: String = "删除组",
     public val removeGroupName: (String) -> String = { title -> f"删除${title}" },
@@ -70,8 +71,9 @@ public class GridFilterLabels public constructor(
     public val search: String = "查找",
     public val searchApplyName: (String) -> String = { title -> f"${title} 查找" },
     public val unloadedStatus: (Long) -> String = { count -> f"已选 ${count} 项；点击加载候选" },
-    public val loadedStatus: (Long, Long) -> String =
-        { count, shown -> f"已选 ${count} 项 · 当前列表 ${shown} 项" },
+    public val loadedStatus: (Long, Long) -> String = { count, shown ->
+        f"已选 ${count} 项 · 当前列表 ${shown} 项"
+    },
     public val staleCandidates: String = "候选已过期，请重新加载；已选值仍保留",
     public val emptyCandidates: String = "没有匹配的候选",
     public val candidatesName: (String) -> String = { title -> f"${title} 集合候选" },

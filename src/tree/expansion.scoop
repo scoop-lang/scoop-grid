@@ -7,11 +7,10 @@ internal fun <Row> gridTreeExpansion(
 ): GridExpandedRows {
     val kept = ArrayList<GridRowKey>()
     for (key in value.exceptions) {
-        val valid =
-            when (key) {
-                case Data(val business) -> topology.positions.containsKey(business)
-                else -> false
-            }
+        val valid = when (key) {
+            case Data(val business) -> topology.positions.containsKey(business)
+            else -> false
+        }
         if (valid)
             kept.add(key)
         else

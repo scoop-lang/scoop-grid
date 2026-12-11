@@ -115,10 +115,11 @@ private class GridExternalModelTest {
         model.loadExternal(externalPosition(0L))
         assertEquals(1L, probe.requests.size)
         when (model.result.rows.infoAt(0L)) {
-            case Unloaded(val row) -> when (row.state) {
-                case Failed(val message) -> assertEquals("offline", message)
-                else -> fail(Some("missing explicit failure"))
-            }
+            case Unloaded(val row) ->
+                when (row.state) {
+                    case Failed(val message) -> assertEquals("offline", message)
+                    else -> fail(Some("missing explicit failure"))
+                }
             else -> fail(Some("failure became a business row"))
         }
         assertTrue(model.retryExternal(externalPosition(0L)))
@@ -135,12 +136,11 @@ private class GridExternalModelTest {
     @Test
     fun `synchronous loaders close request lifetimes and cache reuse survives page navigation`() {
         val probe = ExternalProbe()
-        val source =
-            GridExternalSource<Long>(
-                {
-                    request ->
-                    probe.requests.add(request)
-                    request.complete(
+        val source = GridExternalSource<Long>(
+            { request ->
+                probe.requests.add(request)
+                request
+                    .complete(
                         externalPage(
                             request.range.offset,
                             request.range.count,
@@ -148,16 +148,15 @@ private class GridExternalModelTest {
                             request.range.end == 8L
                         )
                     )
-                    Some { probe.cancelled += 1L }
-                },
-                blockSize = 2L
-            )
-        val model =
-            DataGridState<Long>(
-                columns = probe.columns(),
-                external = Some(source),
-                query = GridQuery(pagination = GridPagination.Page(0L, 2L))
-            )
+                Some { probe.cancelled += 1L }
+            },
+            blockSize = 2L
+        )
+        val model = DataGridState<Long>(
+            columns = probe.columns(),
+            external = Some(source),
+            query = GridQuery(pagination = GridPagination.Page(0L, 2L))
+        )
         val consumer = probe.attach(model)
         assertEquals(2L, model.result.rows.count)
         assertEquals(1L, probe.requests.size)

@@ -9,11 +9,10 @@ internal fun gridExternalTreeExpansion(
 ): GridExpandedRows {
     val kept = ArrayList<GridRowKey>()
     for (key in value.exceptions) {
-        val valid =
-            when (key) {
-                case Data(val id) -> id != ViewKey.Position;
-                else -> false
-            }
+        val valid = when (key) {
+            case Data(val id) -> id != ViewKey.Position;
+            else -> false
+        }
         if (valid)
             kept.add(key)
         else
@@ -32,11 +31,9 @@ internal fun gridExternalPrunePins(
     val top = ArrayList<ViewKey>()
     val bottom = ArrayList<ViewKey>()
     for (key in pins.top)
-        if (!deleted.contains(key))
-            top.add(key)
+        if (!deleted.contains(key)) top.add(key)
     for (key in pins.bottom)
-        if (!deleted.contains(key))
-            bottom.add(key)
+        if (!deleted.contains(key)) bottom.add(key)
     return GridPinnedRows(top.toArray(), bottom.toArray())
 }
 
@@ -47,8 +44,7 @@ internal fun gridExternalPruneExpansion(
     val kept = ArrayList<GridRowKey>()
     for (key in value.exceptions)
         when (key.dataKey) {
-            case Some(val id) -> if (!deleted.contains(id))
-                kept.add(key)
+            case Some(val id) -> if (!deleted.contains(id)) kept.add(key)
             case None -> kept.add(key)
         }
     return GridExpandedRows(value.defaultExpanded, kept.toArray())
@@ -62,13 +58,12 @@ internal fun <Row> gridExternalSelection(
     val kept = ArrayList<ViewKey>()
     for (key in selected.keys) {
         val index = value.source.indexOfKey(key)
-        if (
-            index ==
-                None ||
-                (
-                    !(value.external!!.item(GridRowKey.Data(key))?.contextOnly ?: false) &&
-                        (selectable?.invoke(value.source.rowAt(index!!)) ?: true)
-                )
+        if (index ==
+            None ||
+            (
+                !(value.external!!.item(GridRowKey.Data(key))?.contextOnly ?: false) &&
+                    (selectable?.invoke(value.source.rowAt(index!!)) ?: true)
+            )
         )
             kept.add(key)
     }
@@ -80,16 +75,15 @@ internal fun <Row> gridExternalRangeStable(
     after: GridResult<Row>,
     bounds: GridCellRangeBounds
 ): Boolean {
-    for (index in 0L ..< before.availableRows.count) {
+    for (index in 0L..<before.availableRows.count) {
         val key = before.availableRows.rowKeyAt(index)
         val old = before.rows.indexOfKey(key) ?: continue
-        if (
-            old >=
-                bounds.firstRow &&
-                old <=
-                bounds.lastRow &&
-                after.rows.indexOfKey(key) !=
-                Some(old)
+        if (old >=
+            bounds.firstRow &&
+            old <=
+            bounds.lastRow &&
+            after.rows.indexOfKey(key) !=
+            Some(old)
         )
             return false
     }
@@ -104,10 +98,8 @@ internal fun <Row> gridExternalGroupKeys(model: DataGridState<Row>, path: GridGr
     val members = item.members ?: return None
     val result = ArrayList<ViewKey>()
     for (key in members) {
-        if (model.source.indexOfKey(key) == None)
-            return None
-        if (model.isRowSelectable(key))
-            result.add(key)
+        if (model.source.indexOfKey(key) == None) return None
+        if (model.isRowSelectable(key)) result.add(key)
     }
     return Some(result.toArray())
 }
@@ -117,13 +109,12 @@ internal fun <Row> gridExternalFilterValues(
     query: GridQuery,
     column: GridColumn<Row>
 ): GridFilterValues {
-    val filter =
-        gridExternalFilter(source, column.id) ?:
-            throw IllegalArgumentException(Some("external candidates are not declared"))
+    val filter = gridExternalFilter(source, column.id) ?:
+        throw IllegalArgumentException(Some("external candidates are not declared"))
     val load = filter.values ?: throw IllegalArgumentException(Some("应用尚未提供完整筛选候选"))
     val values = load(query)
     val positions = HashMap<GridLiteral, Long>()
-    for (at in 0L ..< values.size) {
+    for (at in 0L..<values.size) {
         gridRequire(!positions.containsKey(values[at].key), "duplicate external candidate value")
         column.predicate(GridCondition.In([values[at].key]))
         positions.put(values[at].key, at)

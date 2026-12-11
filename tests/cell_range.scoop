@@ -8,33 +8,23 @@ private class CellRangeRows(
     public override val count: Long,
     private val offset: Long = 0L,
     private val swapped: Boolean = false
-): TableSource<Long> {
+) : TableSource<Long> {
     var reads = 0L
     var keys = 0L
     var failKeys = false
     var onRead: (() -> Unit)? = None
-    private fun position(index: Long): Long =
-        if (swapped && index == 1L)
-            2L
-        else
-            if (swapped && index == 2L)
-                1L
-            else
-                index
+    private fun position(index: Long): Long = if (swapped && index == 1L)
+        2L
+    else if (swapped && index == 2L) 1L else index
     public override fun keyAt(index: Long): ViewKey {
         keys += 1L
-        if (failKeys && index == 1L)
-            throw IllegalStateException(Some("failed row identity"))
+        if (failKeys && index == 1L) throw IllegalStateException(Some("failed row identity"))
         return ViewKey.Number(position(index))
     }
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val value) -> if (value >= 0L && value < count)
-                Some(position(value))
-            else
-                None
-            else -> None
-        }
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val value) -> if (value >= 0L && value < count) Some(position(value)) else None
+        else -> None
+    }
     public override fun rowAt(index: Long): Long {
         reads += 1L
         val action = onRead
@@ -44,40 +34,44 @@ private class CellRangeRows(
     }
 }
 
-private fun rangeAddress(row: Long, column: String = "a"): GridCellAddress =
-    GridCellAddress(ViewKey.Number(row), GridColumnId(column))
+private fun rangeAddress(row: Long, column: String = "a"): GridCellAddress = GridCellAddress(
+    ViewKey.Number(row),
+    GridColumnId(column)
+)
 
-private fun rangeColumns(): Array<GridColumn<Long>> =
-    [
-        gridColumn<Long, Long>(
-            GridColumnId("a"),
-            "A",
-            { row -> row },
-            gridLongValues(),
-            cell = Some { _ -> throw IllegalStateException(Some("range copy created a view")) }
-        ),
-        gridActionColumn<Long>(
-            GridColumnId("actions"),
-            "Actions",
-            { _ -> throw IllegalStateException(Some("range copy created an action view")) }
-        ),
-        gridColumn<Long, String>(GridColumnId("b"), "B", { row -> f"值${row}" }, gridTextValues()),
-        gridColumn<Long, Long>(
-            GridColumnId("private"),
-            "Private",
-            { row -> row },
-            gridLongValues(),
-            exportable = false
-        )
-    ]
+private fun rangeColumns(): Array<GridColumn<Long>> = [
+    gridColumn<Long, Long>(
+        GridColumnId("a"),
+        "A",
+        { row -> row },
+        gridLongValues(),
+        cell = Some { _ -> throw IllegalStateException(Some("range copy created a view")) }
+    ),
+    gridActionColumn<Long>(
+        GridColumnId("actions"),
+        "Actions",
+        { _ -> throw IllegalStateException(Some("range copy created an action view")) }
+    ),
+    gridColumn<Long, String>(GridColumnId("b"), "B", { row -> f"值${row}" }, gridTextValues()),
+    gridColumn<Long, Long>(
+        GridColumnId("private"),
+        "Private",
+        { row -> row },
+        gridLongValues(),
+        exportable = false
+    )
+]
 
 @Test
 private class GridCellRangeTest {
     @Test
     fun `huge ranges only retain endpoints and invalid targets preserve the old range`() {
         val rows = CellRangeRows(Long.MAX_VALUE)
-        val model =
-            DataGridState(rows, rangeColumns(), rowSelection = GridRowSelectionMode.Multiple)
+        val model = DataGridState(
+            rows,
+            rangeColumns(),
+            rowSelection = GridRowSelectionMode.Multiple
+        )
         val result = model.result
         val notifications = ArrayList<Int>()
         val observer = model.observe { notifications.add(1) }
@@ -110,9 +104,10 @@ private class GridCellRangeTest {
         val model = DataGridState(rows, rangeColumns())
         val range = GridCellRange(rangeAddress(0L), rangeAddress(4L, "b"))
         assertTrue(model.setCellRange(Some(range)))
-        model.setColumnState(
-            GridColumnState(GridColumnId("a"), width = Some(160.0), pin = GridPin.Start)
-        )
+        model
+            .setColumnState(
+                GridColumnState(GridColumnId("a"), width = Some(160.0), pin = GridPin.Start)
+            )
         assertEquals(Some(range), model.cellRange)
         model.setColumnState(GridColumnState(GridColumnId("b"), visible = false))
         assertEquals(None, model.cellRange)
@@ -197,13 +192,12 @@ private class GridCellRangeTest {
     @Test
     fun `copy keeps empty fields headers unicode and integer precision in one rectangle`() {
         val columns = rangeColumns()
-        val rich =
-            gridColumn<Long, String>(
-                GridColumnId("b"),
-                "B\t头",
-                { _ -> "中文🙂\t\"尾\"\n次行" },
-                gridTextValues()
-            )
+        val rich = gridColumn<Long, String>(
+            GridColumnId("b"),
+            "B\t头",
+            { _ -> "中文🙂\t\"尾\"\n次行" },
+            gridTextValues()
+        )
         val rows = CellRangeRows(2L, 9007199254740993L)
         val model = DataGridState(rows, [columns[0L], columns[1L], rich, columns[3L]])
         assertEquals(None, model.copyText(Some(rangeAddress(2L))))
@@ -225,21 +219,21 @@ private class GridCellRangeTest {
 
     @Test
     fun `copy follows fixed row and frozen logical column order without duplicate records`() {
-        val model =
-            DataGridState(
-                CellRangeRows(5L),
-                rangeColumns(),
-                GridQuery(pagination = GridPagination.Page(0L, 2L)),
-                pinnedRows = GridPinnedRows([ViewKey.Number(4L)], [ViewKey.Number(0L)])
-            )
-        model.setColumnStates(
-            [
-                GridColumnState(GridColumnId("a"), pin = GridPin.End),
-                GridColumnState(GridColumnId("actions")),
-                GridColumnState(GridColumnId("b"), pin = GridPin.Start),
-                GridColumnState(GridColumnId("private"), visible = false)
-            ]
+        val model = DataGridState(
+            CellRangeRows(5L),
+            rangeColumns(),
+            GridQuery(pagination = GridPagination.Page(0L, 2L)),
+            pinnedRows = GridPinnedRows([ViewKey.Number(4L)], [ViewKey.Number(0L)])
         )
+        model
+            .setColumnStates(
+                [
+                    GridColumnState(GridColumnId("a"), pin = GridPin.End),
+                    GridColumnState(GridColumnId("actions")),
+                    GridColumnState(GridColumnId("b"), pin = GridPin.Start),
+                    GridColumnState(GridColumnId("private"), visible = false)
+                ]
+            )
         assertTrue(model.setCellRange(Some(GridCellRange(rangeAddress(0L), rangeAddress(4L, "b")))))
         assertEquals(
             Some("B\t\tA\n值4\t\t4\n值1\t\t1\n值0\t\t0"),
@@ -252,12 +246,11 @@ private class GridCellRangeTest {
         val source = CellRangeRows(3L)
         val model = DataGridState(source, rangeColumns())
         assertTrue(model.setCellRange(Some(GridCellRange(rangeAddress(0L), rangeAddress(1L, "b")))))
-        source.onRead =
-            Some {
-                model.replaceData(CellRangeRows(4L, 100L))
-                val columns = model.columns
-                model.replaceColumns([columns[0L]])
-            }
+        source.onRead = Some {
+            model.replaceData(CellRangeRows(4L, 100L))
+            val columns = model.columns
+            model.replaceColumns([columns[0L]])
+        }
         assertEquals(Some("0\t\t值0\n1\t\t值1"), model.copyText())
         assertEquals(None, model.cellRange)
         assertEquals(1L, model.columns.size)

@@ -7,29 +7,31 @@ import scoop.ui.*
 private class GridDetailsStateTest {
     @Test
     fun `restoration resolves expanded parents before reading anchors and rejects detail cell focus`() {
-        val model =
-            DataGridState(
-                DetailSource(4L),
-                detailColumns(),
-                details = Some(detailDefinition<Long>()),
-                expandedDetails = [ViewKey.Number(1L), ViewKey.Number(3L)]
-            )
+        val model = DataGridState(
+            DetailSource(4L),
+            detailColumns(),
+            details = Some(detailDefinition<Long>()),
+            expandedDetails = [ViewKey.Number(1L), ViewKey.Number(3L)]
+        )
         val reading = Some(GridReadingPosition(detailKey(1L), 17.0, 30.0))
-        val saved =
-            model.saveViewState(readingPosition = reading, focusedCell = Some(detailAddress(1L)))
+        val saved = model
+            .saveViewState(readingPosition = reading, focusedCell = Some(detailAddress(1L)))
         model.setExpandedDetails([])
         val report = model.restoreViewState(saved)
         assertEquals(0L, report.issues.size)
         assertEquals(reading, report.state.readingPosition)
         assertEquals(2L, model.result.detailCount)
         assertEquals(Some(detailAddress(1L)), report.state.focusedCell)
-        val bad =
-            GridViewState(
-                model.columnState,
-                expandedDetails =
-                    [ViewKey.Number(1L), ViewKey.Number(1L), ViewKey.Number(9L), ViewKey.Position],
-                focusedCell = Some(GridCellAddress(detailKey(1L), GridColumnId("id")))
-            )
+        val bad = GridViewState(
+            model.columnState,
+            expandedDetails = [
+                ViewKey.Number(1L),
+                ViewKey.Number(1L),
+                ViewKey.Number(9L),
+                ViewKey.Position
+            ],
+            focusedCell = Some(GridCellAddress(detailKey(1L), GridColumnId("id")))
+        )
         val partial = model.restoreViewState(bad)
         assertEquals(4L, partial.issues.size)
         assertEquals(1L, model.expandedDetails.size)
@@ -43,22 +45,25 @@ private class GridDetailsStateTest {
     @Test
     fun `filtering retains expansion while actual deletion prunes parents and metadata failures are atomic`() {
         val source = DetailSource(4L)
-        val model =
-            DataGridState(
-                source,
-                detailColumns(),
-                details = Some(detailDefinition<Long>()),
-                expandedDetails = [ViewKey.Number(0L), ViewKey.Number(3L)]
-            )
-        val saved = model.saveViewState()
-        model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("id"),
-                    GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(1L))
-                )
-            )
+        val model = DataGridState(
+            source,
+            detailColumns(),
+            details = Some(detailDefinition<Long>()),
+            expandedDetails = [ViewKey.Number(0L), ViewKey.Number(3L)]
         )
+        val saved = model.saveViewState()
+        model
+            .setQuery(
+                model
+                    .query
+                    .withFilter(
+                        GridFilter
+                            .Column(
+                                GridColumnId("id"),
+                                GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(1L))
+                            )
+                    )
+            )
         assertEquals(0L, model.result.detailCount)
         assertEquals(2L, model.expandedDetails.size)
         model.setQuery(model.query.withFilter(GridFilter.All))

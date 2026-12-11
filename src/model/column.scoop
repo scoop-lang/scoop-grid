@@ -29,11 +29,10 @@ public interface GridColumn<Row> {
     ): View
     public fun text(row: Row): String?
     public fun number(row: Row): Double?
-    public fun numericValue(row: Row): BigDecimal? =
-        when (number(row)) {
-            case Some(val value) -> Some(BigDecimal.fromDouble(value))
-            case None -> None
-        }
+    public fun numericValue(row: Row): BigDecimal? = when (number(row)) {
+        case Some(val value) -> Some(BigDecimal.fromDouble(value))
+        case None -> None
+    }
     public fun missing(row: Row): Boolean
     public fun compare(left: Row, right: Row): Long
     public fun predicate(condition: GridCondition): (Row) -> Boolean
@@ -55,23 +54,22 @@ public fun <Row, T> gridColumn(
     aggregations: Array<GridAggregation<T>> = [],
     groupable: Boolean = false,
     pivotable: Boolean = false
-): GridColumn<Row> =
-    TypedGridColumn(
-        id,
-        title,
-        value,
-        values,
-        size,
-        cell,
-        sortable,
-        filterable,
-        exportable,
-        missingLast,
-        edit,
-        aggregations,
-        groupable,
-        pivotable
-    )
+): GridColumn<Row> = TypedGridColumn(
+    id,
+    title,
+    value,
+    values,
+    size,
+    cell,
+    sortable,
+    filterable,
+    exportable,
+    missingLast,
+    edit,
+    aggregations,
+    groupable,
+    pivotable
+)
 
 private class TypedGridColumn<Row, T>(
     public override val id: GridColumnId,
@@ -88,35 +86,32 @@ private class TypedGridColumn<Row, T>(
     operations: Array<GridAggregation<T>>,
     groupable: Boolean,
     pivotable: Boolean
-): GridColumn<Row> {
+) : GridColumn<Row> {
     public override val valueKind: GridValueKind? get() = Some(values.kind)
-    public override val grouping: GridColumnGrouping<Row>? =
-        if (groupable)
-            Some(TypedGridGrouping(value, values))
-        else
-            None
-    public override val pivoting: GridColumnGrouping<Row>? =
-        if (pivotable)
-            Some(TypedGridGrouping(value, values))
-        else
-            None
+    public override val grouping: GridColumnGrouping<Row>? = if (groupable)
+        Some(TypedGridGrouping(value, values))
+    else
+        None
+    public override val pivoting: GridColumnGrouping<Row>? = if (pivotable)
+        Some(TypedGridGrouping(value, values))
+    else
+        None
     public override val editing: GridColumnEditing<Row>? = edit?.bind(value)
-    public override val aggregations: Array<GridColumnAggregation<Row>> =
-        Array<GridColumnAggregation<Row>>(operations.size) {
-            index -> gridBindAggregation(value, values.missing, operations[index])
-        }
+    public override val aggregations: Array<GridColumnAggregation<Row>> = Array<
+        GridColumnAggregation<Row>
+    >(operations.size) { index -> gridBindAggregation(value, values.missing, operations[index]) }
     public override fun numericValue(row: Row): BigDecimal? {
         val current = value(row)
-        if (values.missing(current))
-            return None
+        if (values.missing(current)) return None
         if (values.kind == GridValueKind.Integer || values.kind == GridValueKind.Number) {
             return when (values.encode(current)) {
                 case Integer(val number) -> Some(BigDecimal(number))
                 case Number(val number) -> Some(BigDecimal.fromDouble(number))
                 case Empty -> None
-                else -> throw IllegalArgumentException(
-                    Some("numeric column requires a numeric literal")
-                )
+                else ->
+                    throw IllegalArgumentException(
+                        Some("numeric column requires a numeric literal")
+                    )
             }
         }
         return when (values.number(current)) {
@@ -129,10 +124,10 @@ private class TypedGridColumn<Row, T>(
         fonts: FontCollection?,
         style: TextStyle?,
         paragraph: ParagraphStyle?
-    ): View =
-        when (render) {
-            case Some(val build) -> build(row)
-            case None -> component(
+    ): View = when (render) {
+        case Some(val build) -> build(row)
+        case None ->
+            component(
                 LabelProps(
                     LabelText.Plain(values.format(value(row)), None),
                     fonts,
@@ -141,7 +136,7 @@ private class TypedGridColumn<Row, T>(
                 ),
                 { props, scope -> Label(props, scope) }
             )
-        }
+    }
     public override fun text(row: Row): String? = Some(values.format(value(row)))
     public override fun number(row: Row): Double? = values.number(value(row))
     public override fun missing(row: Row): Boolean = values.missing(value(row))
@@ -174,7 +169,7 @@ private class ActionGridColumn<Row>(
     public override val title: String,
     private val render: (Row) -> View,
     public override val size: TableColumnSize
-): GridColumn<Row> {
+) : GridColumn<Row> {
     public override val sortable: Boolean get() = false
     public override val filterable: Boolean get() = false
     public override val valueKind: GridValueKind? get() = None
@@ -190,10 +185,12 @@ private class ActionGridColumn<Row>(
     public override fun text(row: Row): String? = None
     public override fun number(row: Row): Double? = None
     public override fun missing(row: Row): Boolean = true
-    public override fun compare(left: Row, right: Row): Long =
-        throw IllegalArgumentException(Some("action column is not sortable"))
+    public override fun compare(left: Row, right: Row): Long = throw IllegalArgumentException(
+        Some("action column is not sortable")
+    )
     public override fun predicate(condition: GridCondition): (Row) -> Boolean =
         throw IllegalArgumentException(Some("action column is not filterable"))
-    public override fun filterValue(row: Row): GridFilterValue =
-        throw IllegalArgumentException(Some("action column is not filterable"))
+    public override fun filterValue(row: Row): GridFilterValue = throw IllegalArgumentException(
+        Some("action column is not filterable")
+    )
 }

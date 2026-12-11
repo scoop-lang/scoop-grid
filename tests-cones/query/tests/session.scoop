@@ -1,4 +1,4 @@
-package scoop.grid.tests.query
+package scoop.tests.grid.query
 
 import scoop.grid.*
 import scoop.platform.time.MonotonicTimeSource
@@ -19,9 +19,8 @@ private class GridQueryWindowTest {
         val probe = QueryProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -35,7 +34,7 @@ private class GridQueryWindowTest {
     }
 }
 
-internal class QueryProbe: Closeable {
+internal class QueryProbe : Closeable {
     private var rows = queryRows()
     val model = DataGridState(rows, queryColumns(this))
     val handle = DataGridHandle()
@@ -73,32 +72,31 @@ internal class QueryProbe: Closeable {
         submissions += 1
         pending = Some(completion)
         val current = rows
-        pendingRows =
-            Some(
-                TableRows(
-                    Array<TableRecord<QueryRow>>(current.count) {
-                        index ->
-                        val key = current.keyAt(index)
-                        TableRecord(
-                            key,
-                            if (key == change.address.row.dataKey!!)
-                                QueryRow(change.row.group, change.value)
-                            else
-                                current.rowAt(index)
-                        )
-                    }
-                )
+        pendingRows = Some(
+            TableRows(
+                Array<TableRecord<QueryRow>>(current.count) { index ->
+                    val key = current.keyAt(index)
+                    TableRecord(
+                        key,
+                        if (key == change.address.row.dataKey!!)
+                            QueryRow(change.row.group, change.value)
+                        else
+                            current.rowAt(index)
+                    )
+                }
             )
+        )
     }
     fun event(host: UiHost, application: ActiveApplication, event: ApplicationEvent) {
         when (event) {
             case Resumed -> {
                 active = Some(application)
-                application.setControlFlow(
-                    ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
-                )
-                val native =
-                    application.createWindow(
+                application
+                    .setControlFlow(
+                        ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
+                    )
+                val native = application
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid query controls"
                             size = LogicalSize(360.0, 280.0)
@@ -108,44 +106,48 @@ internal class QueryProbe: Closeable {
                 ui = host.attach(native, { mount -> QueryScene(this, mount) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val view) -> root =
-                                    Some(keep(NativeNode(nativeRoot(view)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val view) ->
+                                        root = Some(keep(NativeNode(nativeRoot(view)!!)))
+                                }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(application.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(application.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
-            case NewEvents(StartCause.Deadline) -> fail(
-                Some(f"query UI timeout phase=${phase}, nativeFocus=${window?.isFocused ?: false}")
-            )
+            case NewEvents(StartCause.Deadline) ->
+                fail(
+                    Some(
+                        f"query UI timeout phase=${phase}, nativeFocus=${
+                            window?.isFocused ?: false
+                        }"
+                    )
+                )
             else -> {}
         }
     }
     fun accepted() {
-        if (!finished && !waiting && (window?.isFocused ?: false))
-            send()
+        if (!finished && !waiting && (window?.isFocused ?: false)) send()
     }
     private fun keep(node: NativeNode): NativeNode {
         held.add(node);
         return node
     }
     private fun named(node: NativeNode, name: String): NativeNode? {
-        if (node.flag(0) && node.text(0, Some(name)))
-            return Some(node)
-        for (index in 0L ..< node.count) {
+        if (node.flag(0) && node.text(0, Some(name))) return Some(node)
+        for (index in 0L..<node.count) {
             val found = named(keep(node.child(index)), name)
             when (found) {
                 case Some(_) -> return found;
@@ -181,28 +183,33 @@ internal class QueryProbe: Closeable {
             case 7 -> retry = !amount!!.flag(4)
             case 17 -> retry = !amount!!.flag(4)
             case 23 -> retry = handle.focusedCell != Some(address) || handle.isPending
+
             case 24 -> {
                 assertEquals(Some(address), handle.editingCell)
                 assertTrue(handle.editError != None)
                 assertEquals(0, submissions)
             }
+
             case 25 -> {
                 assertTrue(handle.isSubmitting);
                 assertEquals(1, submissions)
             }
+
             case 26 -> {
                 assertTrue(handle.isSubmitting);
                 assertEquals(1, submissions)
             }
+
             case 27 -> {
                 assertEquals(None, handle.editingCell);
                 assertEquals(3L, rows.rowAt(0L).amount)
             }
+
             else -> {}
         }
     }
     private fun order(keys: Array<Long>) {
-        for (index in 0L ..< keys.size)
+        for (index in 0L..<keys.size)
             assertEquals(ViewKey.Number(keys[index]), model.result.rows.keyAt(index))
     }
     private fun expect(sorting: Array<GridSort>, group: String, amount: String) {
@@ -227,96 +234,122 @@ internal class QueryProbe: Closeable {
                 expect([querySort("group")], "Group ↑", "Amount");
                 click(0L)
             }
+
             case 2 -> {
                 expect([querySort("group"), querySort("amount")], "Group ↑1", "Amount ↑2");
                 click(1L, shift = true)
             }
+
             case 3 -> {
                 expect([querySort("group", true), querySort("amount")], "Group ↓1", "Amount ↑2");
                 click(0L, shift = true)
             }
+
             case 4 -> {
                 expect([querySort("amount")], "Group", "Amount ↑");
                 click(0L, shift = true)
             }
+
             case 5 -> {
                 expect([querySort("group")], "Group ↑", "Amount");
                 click(0L)
             }
+
             case 6 -> {
                 send();
                 return
             }
+
             case 7 -> {}
+
             case 8 -> {
                 expect([querySort("group"), querySort("amount")], "Group ↑1", "Amount ↑2");
                 queryKey(window!!, 36, shift = true)
             }
+
             case 9 -> queryKey(window!!, 36, shift = true, repeat = true)
+
             case 10 -> {
                 expect([querySort("group"), querySort("amount", true)], "Group ↑1", "Amount ↓2");
                 queryKey(window!!, 49, shift = true)
             }
+
             case 11 -> {
                 expect([], "Group", "Amount");
                 queryKey(window!!, 36)
             }
+
             case 12 -> {
                 modifier.value = GridMultiSortModifier.Primary;
                 direction.value = LayoutDirection.Rtl
             }
+
             case 13 -> {
                 expect([querySort("group")], "Group ↑", "Amount");
                 click(0L)
             }
+
             case 14 -> {
                 expect([querySort("group"), querySort("amount")], "Group ↑1", "Amount ↑2");
                 click(1L, command = true)
             }
+
             case 15 -> {
                 expect([querySort("group", true)], "Group ↓", "Amount");
                 click(0L, shift = true)
             }
+
             case 16 -> {
                 send();
                 return
             }
+
             case 17 -> {}
+
             case 18 -> {
                 expect([querySort("group", true), querySort("amount")], "Group ↓1", "Amount ↑2");
                 queryKey(window!!, 36, command = true)
             }
+
             case 19 -> click(2L)
             case 20 -> enabled.value = false
             case 21 -> click(0L, command = true)
             case 22 -> enabled.value = true
+
             case 23 -> {
                 expect([], "Group", "Amount")
                 model.setQuery(expected)
                 assertTrue(handle.beginEdit(address))
                 editor!!.state.replaceAll("invalid")
             }
+
             case 24 -> click(0L, command = true)
+
             case 25 -> {
                 editor!!.state.replaceAll("3");
                 click(0L, command = true)
             }
+
             case 26 -> click(0L, command = true)
+
             case 27 -> {
                 val next = pendingRows!!
                 assertTrue(pending!!.accept(next))
                 rows = next
             }
+
             case 28 -> {
                 expect([querySort("group")], "Group ↑", "Amount");
                 click(0L)
             }
+
             case 29 -> {
                 finished = true
                 ui!!.close()
                 active!!.requestExit()
                 return
             }
+
             else -> fail(Some("unknown query UI phase"))
         }
         frame!!.requestFrame()

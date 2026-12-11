@@ -1,13 +1,14 @@
-package scoop.grid.tests.sizing
+package scoop.tests.grid.sizing
 
 import scoop.graphics.*
 import scoop.grid.*
 import scoop.surface.FrameSubmission
 import scoop.ui.*
 
-internal class SizingScene(private val probe: SizingProbe, scope: ComponentScope): Component(
-    scope
-) {
+internal class SizingScene(private val probe: SizingProbe, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
     public override fun render(): View {
         val probe = this.probe
         return direction(
@@ -36,9 +37,10 @@ internal class SizingScene(private val probe: SizingProbe, scope: ComponentScope
     }
 }
 
-private class SizingLayout(private val probe: SizingProbe, scope: ComponentScope): Element<Unit>(
-    scope
-) {
+private class SizingLayout(private val probe: SizingProbe, scope: ComponentScope) :
+    Element<Unit>(
+        scope
+    ) {
     init {
         probe.frame = Some(scope)
         probe.fonts = Some(scope.defaultFonts)
@@ -54,9 +56,9 @@ private class SizingLayout(private val probe: SizingProbe, scope: ComponentScope
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            frame -> if (frame.submission == FrameSubmission.Accepted)
-                probe.accepted()
-        }
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission == FrameSubmission.Accepted) probe.accepted()
+            }
     }
 }

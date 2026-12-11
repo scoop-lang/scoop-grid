@@ -6,31 +6,29 @@ import scoop.ui.ViewKey
 import scoop.ui.component.Choice
 import scoop.window.*
 
-private enum GridTestChoice: Equals<GridTestChoice> {
+private enum GridTestChoice : Equals<GridTestChoice> {
     First, Second, Disabled
 
-    public override operator fun equals(other: GridTestChoice): Boolean =
-        when ((this, other)) {
-            case(First, First) -> true
-            case(Second, Second) -> true
-            case(Disabled, Disabled) -> true
-            else -> false
-        }
+    public override operator fun equals(other: GridTestChoice): Boolean = when ((this, other)) {
+        case(First, First) -> true
+        case(Second, Second) -> true
+        case(Disabled, Disabled) -> true
+        else -> false
+    }
 }
 
 @Test
 private class GridControlEditorTest {
     @Test
     fun `boolean import rejects unknown text without changing its typed value`() {
-        val editor =
-            gridBooleanEditor(
-                false,
-                GridEditorLabels(
-                    yes = "Enabled",
-                    no = "Disabled",
-                    invalidBoolean = "Use boolean syntax"
-                )
+        val editor = gridBooleanEditor(
+            false,
+            GridEditorLabels(
+                yes = "Enabled",
+                no = "Disabled",
+                invalidBoolean = "Use boolean syntax"
             )
+        )
         assertEquals(None, editor.importText(" TRUE "))
         assertTrue(editor.value.value)
         assertEquals(Some("Use boolean syntax"), editor.importText("yes please"))
@@ -42,14 +40,13 @@ private class GridControlEditorTest {
 
     @Test
     fun `date drafts retain invalid text and do not replace active composition`() {
-        val editor =
-            gridDateEditor(
-                LocalDate(2024, 2, 29),
-                GridEditorLabels(
-                    invalidDate = "Use an ISO date",
-                    finishComposing = "Finish input first"
-                )
+        val editor = gridDateEditor(
+            LocalDate(2024, 2, 29),
+            GridEditorLabels(
+                invalidDate = "Use an ISO date",
+                finishComposing = "Finish input first"
             )
+        )
         assertEquals(None, editor.importText("2025-02-29"))
         when (editor.candidate()) {
             case Rejected(val message) -> assertEquals("Use an ISO date", message)
@@ -62,18 +59,22 @@ private class GridControlEditorTest {
             else -> fail(Some("empty nonnullable date was accepted"))
         }
         assertEquals(None, editor.importText("2024-02-29"))
-        editor.draft.editor.applyInput(
-            TextInputBatch(
-                None,
-                [
-                    TextInputOperation.Preedit(
-                        "中",
-                        Some(Utf8Selection(3L, 3L)),
-                        TextReplacement.CurrentSelection
-                    )
-                ]
+        editor
+            .draft
+            .editor
+            .applyInput(
+                TextInputBatch(
+                    None,
+                    [
+                        TextInputOperation
+                            .Preedit(
+                                "中",
+                                Some(Utf8Selection(3L, 3L)),
+                                TextReplacement.CurrentSelection
+                            )
+                    ]
+                )
             )
-        )
         assertTrue(editor.composing)
         assertEquals(Some("Finish input first"), editor.importText("2026-11-20"))
         editor.cancelComposition()
@@ -85,39 +86,33 @@ private class GridControlEditorTest {
 
     @Test
     fun `choice identity remains typed when labels collide and disabled choices are rejected`() {
-        val choices =
-            [
-                Choice(ViewKey.Text("first"), GridTestChoice.First, "同名"),
-                Choice(ViewKey.Text("second"), GridTestChoice.Second, "同名"),
-                Choice(ViewKey.Text("disabled"), GridTestChoice.Disabled, "禁用", false)
-            ]
-        val editor =
-            gridChoiceEditor(
-                GridTestChoice.First,
-                choices,
-                labels =
-                    GridEditorLabels(
-                        ambiguousChoice = "Choose from the list",
-                        invalidChoice = "Choose an available value"
-                    )
+        val choices = [
+            Choice(ViewKey.Text("first"), GridTestChoice.First, "同名"),
+            Choice(ViewKey.Text("second"), GridTestChoice.Second, "同名"),
+            Choice(ViewKey.Text("disabled"), GridTestChoice.Disabled, "禁用", false)
+        ]
+        val editor = gridChoiceEditor(
+            GridTestChoice.First,
+            choices,
+            labels = GridEditorLabels(
+                ambiguousChoice = "Choose from the list",
+                invalidChoice = "Choose an available value"
             )
+        )
         assertEquals(Some("Choose from the list"), editor.importText("同名"))
         assertEquals(GridTestChoice.First, editor.value.value)
         assertEquals(Some("Choose an available value"), editor.importText("禁用"))
         assertEquals(GridTestChoice.First, editor.value.value)
-        val parsed =
-            gridChoiceEditor(
-                GridTestChoice.First,
-                choices,
-                Some {
-                    text -> GridCandidate.Value(
-                        if (text == "second")
-                            GridTestChoice.Second
-                        else
-                            GridTestChoice.Disabled
+        val parsed = gridChoiceEditor(
+            GridTestChoice.First,
+            choices,
+            Some { text ->
+                GridCandidate
+                    .Value(
+                        if (text == "second") GridTestChoice.Second else GridTestChoice.Disabled
                     )
-                }
-            )
+            }
+        )
         assertEquals(None, parsed.importText("second"))
         assertEquals(GridTestChoice.Second, parsed.value.value)
         assertTrue(parsed.importText("disabled") != None)

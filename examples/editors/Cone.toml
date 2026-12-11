@@ -1,7 +1,7 @@
 schema = 1
 
 [cone]
-group = "scoop.grid.examples"
+group = "scoop.examples"
 name = "editors"
 version = "0.1.0"
 kind = "executable"

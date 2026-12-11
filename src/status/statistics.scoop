@@ -23,23 +23,20 @@ internal fun <Row> gridRangeStatistics(
     range: GridCellRange
 ): GridRangeStatistics {
     val order = GridSpanColumns(states)
-    val bounds =
-        gridCellRangeBounds(range, rows, order) ?: throw IllegalArgumentException(Some("统计选区已失效"))
+    val bounds = gridCellRangeBounds(range, rows, order) ?:
+        throw IllegalArgumentException(Some("统计选区已失效"))
     val unavailable = rows.unavailable(bounds.firstRow, bounds.lastRow - bounds.firstRow + 1L)
-    if (unavailable.size > 0L)
-        throw GridDataUnavailableException(unavailable)
-    val columns =
-        Array<GridColumn<Row>>(bounds.lastColumn - bounds.firstColumn + 1L) {
-            index -> definitions.get(order.idAt(bounds.firstColumn + index))
-        }
+    if (unavailable.size > 0L) throw GridDataUnavailableException(unavailable)
+    val columns = Array<GridColumn<Row>>(bounds.lastColumn - bounds.firstColumn + 1L) { index ->
+        definitions.get(order.idAt(bounds.firstColumn + index))
+    }
     var count = BigInteger.ZERO
     var sum = BigDecimal.ZERO
     var minimum: BigDecimal? = None
     var maximum: BigDecimal? = None
     var rowCount = 0L
-    for (index in bounds.firstRow .. bounds.lastRow) {
-        if (!rows.rowKeyAt(index).hasCells)
-            continue
+    for (index in bounds.firstRow..bounds.lastRow) {
+        if (!rows.rowKeyAt(index).hasCells) continue
         rowCount += 1L
         val row = rows.rowAt(index)
         for (column in columns) {

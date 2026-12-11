@@ -7,7 +7,7 @@ import scoop.ui.component.*
 public class GridBooleanEditor public constructor(
     initial: Boolean,
     private val labels: GridEditorLabels = GridEditorLabels()
-): GridEditor<Boolean> {
+) : GridEditor<Boolean> {
     public val value: State<Boolean> = state(initial)
     private val reference = FieldTarget()
     public override val composing: Boolean get() = false
@@ -28,34 +28,30 @@ public class GridBooleanEditor public constructor(
     public override fun view(options: GridEditorOptions): View {
         val draft = value
         val reference = this.reference
-        val control =
-            checkbox(
-                binding(
-                    { draft.value },
-                    {
-                        next -> if (!options.submitting) {
-                            draft.value = next
-                            options.onEdited()
-                        }
+        val control = checkbox(
+            binding(
+                { draft.value },
+                { next ->
+                    if (!options.submitting) {
+                        draft.value = next
+                        options.onEdited()
                     }
-                )
-            ) {
-                focus = FocusOptions(Some(options.focus))
-                enabled = !options.submitting
-                invalid = options.error != None
-                semantics = gridEditorSemantics(options)
-                theme = Some(options.theme)
-                labelTarget = Some(reference)
-            }
+                }
+            )
+        ) {
+            focus = FocusOptions(Some(options.focus))
+            enabled = !options.submitting
+            invalid = options.error != None
+            semantics = gridEditorSemantics(options)
+            theme = Some(options.theme)
+            labelTarget = Some(reference)
+        }
         return gridEditorField(
             control,
             options,
             reference,
             Some(
-                if (draft.value)
-                    labels.yes
-                else
-                    labels.no
+                if (draft.value) labels.yes else labels.no
             )
         )
     }

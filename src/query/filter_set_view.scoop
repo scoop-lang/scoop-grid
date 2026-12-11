@@ -20,19 +20,21 @@ internal fun <Row> gridFilterSetView(
     val values = node.values
     val density = ui.appearance.density
     val list = values.list
-    val loadText =
-        when (list) {
-            case Some(_) -> ui.labels.reloadCandidates
-            case None -> ui.labels.loadCandidates
-        }
-    val fresh =
-        when (list) {
-            case Some(val current) -> ui.input.state.filterValuesCurrent(
-                node.column.value,
-                current.snapshot
-            )
-            case None -> false
-        }
+    val loadText = when (list) {
+        case Some(_) -> ui.labels.reloadCandidates
+        case None -> ui.labels.loadCandidates
+    }
+    val fresh = when (list) {
+        case Some(val current) ->
+            ui
+                .input
+                .state
+                .filterValuesCurrent(
+                    node.column.value,
+                    current.snapshot
+                )
+        case None -> false
+    }
     return filterColumn {
         add(
             filterRow {
@@ -42,10 +44,11 @@ internal fun <Row> gridFilterSetView(
                         {
                             if (ui.active() && !values.search.isComposing) {
                                 try {
-                                    values.load(
-                                        ui.input.state.filterValues(node.column.value),
-                                        ui.labels
-                                    )
+                                    values
+                                        .load(
+                                            ui.input.state.filterValues(node.column.value),
+                                            ui.labels
+                                        )
                                 } catch (error: IllegalArgumentException) {
                                     ui.failed(error.message ?: ui.labels.loadFailed)
                                 }
@@ -62,41 +65,33 @@ internal fun <Row> gridFilterSetView(
                 add(
                     filterButton(
                         ui.labels.selectShown,
-                        {
-                            if (ui.active() && fresh)
-                                values.selectShown()
-                        }
+                        { if (ui.active() && fresh) values.selectShown() }
                     ) {
                         enabled = ui.enabled && fresh
                         fonts = ui.input.fonts
                         theme = ui.input.theme
                         variant = ButtonVariant.Outline
-                        semantics =
-                            gridFilterControl(
-                                node.key,
-                                "select-all",
-                                ui.labels.selectShownName(title)
-                            )
+                        semantics = gridFilterControl(
+                            node.key,
+                            "select-all",
+                            ui.labels.selectShownName(title)
+                        )
                     }
                 )
                 add(
                     filterButton(
                         ui.labels.clearSelection,
-                        {
-                            if (ui.active())
-                                values.clearSelection()
-                        }
+                        { if (ui.active()) values.clearSelection() }
                     ) {
                         enabled = ui.enabled && values.selected.size > 0L
                         fonts = ui.input.fonts
                         theme = ui.input.theme
                         variant = ButtonVariant.Outline
-                        semantics =
-                            gridFilterControl(
-                                node.key,
-                                "select-none",
-                                ui.labels.clearSelectionName(title)
-                            )
+                        semantics = gridFilterControl(
+                            node.key,
+                            "select-none",
+                            ui.labels.clearSelectionName(title)
+                        )
                     }
                 )
                 spacing = 6.0 * density
@@ -110,32 +105,27 @@ internal fun <Row> gridFilterSetView(
                         fonts = ui.input.fonts
                         theme = ui.input.theme
                         placeholder = ui.labels.searchPlaceholder
-                        semantics =
-                            gridFilterControl(node.key, "search", ui.labels.searchName(title))
-                        onSubmit =
-                            {
-                                _ -> if (ui.active() && fresh)
-                                    values.applySearch(ui.labels)
-                            }
+                        semantics = gridFilterControl(
+                            node.key,
+                            "search",
+                            ui.labels.searchName(title)
+                        )
+                        onSubmit = { _ -> if (ui.active() && fresh) values.applySearch(ui.labels) }
                     }
                 ) { grow = 1.0 }
                 add(
                     filterButton(
                         ui.labels.search,
-                        {
-                            if (ui.active() && fresh)
-                                values.applySearch(ui.labels)
-                        }
+                        { if (ui.active() && fresh) values.applySearch(ui.labels) }
                     ) {
                         enabled = ui.enabled && fresh && !values.search.isComposing
                         fonts = ui.input.fonts
                         theme = ui.input.theme
-                        semantics =
-                            gridFilterControl(
-                                node.key,
-                                "search-apply",
-                                ui.labels.searchApplyName(title)
-                            )
+                        semantics = gridFilterControl(
+                            node.key,
+                            "search-apply",
+                            ui.labels.searchApplyName(title)
+                        )
                     }
                 )
                 spacing = 6.0 * density
@@ -143,26 +133,34 @@ internal fun <Row> gridFilterSetView(
         )
         when (list) {
             case None -> add(ui.message(ui.labels.unloadedStatus(values.selected.size)))
-            case Some(val current) -> if (!fresh)
-                add(ui.message(ui.labels.staleCandidates))
-            else {
-                add(ui.message(ui.labels.loadedStatus(values.selected.size, current.indices.size)))
-                if (current.indices.size == 0L)
-                    add(ui.message(ui.labels.emptyCandidates))
-                val source = GridFilterChoiceSource(node, ui, current, values.selected)
-                add(
-                    filterList(source, ItemExtent.Fixed(36.0 * density)) {
-                        key = current.key
-                        height = Some(ui.input.candidatesHeight * density)
-                        enabled = ui.enabled
-                        theme = ui.input.theme
-                        navigation = ItemNavigation.Roving()
-                        itemSemantics = Some(source.semantics())
-                        collectionSemantics =
-                            gridFilterControl(node.key, "values", ui.labels.candidatesName(title))
-                    }
-                )
-            }
+            case Some(val current) ->
+                if (!fresh)
+                    add(ui.message(ui.labels.staleCandidates))
+                else {
+                    add(
+                        ui
+                            .message(
+                                ui.labels.loadedStatus(values.selected.size, current.indices.size)
+                            )
+                    )
+                    if (current.indices.size == 0L) add(ui.message(ui.labels.emptyCandidates))
+                    val source = GridFilterChoiceSource(node, ui, current, values.selected)
+                    add(
+                        filterList(source, ItemExtent.Fixed(36.0 * density)) {
+                            key = current.key
+                            height = Some(ui.input.candidatesHeight * density)
+                            enabled = ui.enabled
+                            theme = ui.input.theme
+                            navigation = ItemNavigation.Roving()
+                            itemSemantics = Some(source.semantics())
+                            collectionSemantics = gridFilterControl(
+                                node.key,
+                                "values",
+                                ui.labels.candidatesName(title)
+                            )
+                        }
+                    )
+                }
         }
         spacing = 6.0 * density
         alignment = CrossAlignment.Stretch
@@ -174,32 +172,27 @@ private class GridFilterChoiceSource<Row>(
     val ui: GridFilterUi<Row>,
     val list: GridFilterChoiceList,
     private val selected: Set<GridLiteral>
-): ItemSource {
+) : ItemSource {
     public override val count: Long get() = list.indices.size
     public override fun keyAt(index: Long): ViewKey = ViewKey.Number(list.indices[index])
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val value) -> list.indexOf(value)
-            else -> None
-        }
-    public override fun build(index: Long): View =
-        component(
-            GridFilterChoiceProps(this, list.indices[index]),
-            { props, scope -> GridFilterChoiceCell(props, scope) }
-        )
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val value) -> list.indexOf(value)
+        else -> None
+    }
+    public override fun build(index: Long): View = component(
+        GridFilterChoiceProps(this, list.indices[index]),
+        { props, scope -> GridFilterChoiceCell(props, scope) }
+    )
     fun choose(candidate: Long, checked: Boolean): SemanticActionResult {
         val current = node.values.list ?: return SemanticActionResult.Unavailable
-        if (
-            !ui.active() ||
-                current !==
-                list ||
-                !ui.input.state.filterValuesCurrent(node.column.value, list.snapshot)
+        if (!ui.active() ||
+            current !==
+            list ||
+            !ui.input.state.filterValuesCurrent(node.column.value, list.snapshot)
         )
             return SemanticActionResult.Unavailable
-        if (!ui.enabled)
-            return SemanticActionResult.Rejected
-        if (list.indexOf(candidate) == None)
-            return SemanticActionResult.Unavailable
+        if (!ui.enabled) return SemanticActionResult.Rejected
+        if (list.indexOf(candidate) == None) return SemanticActionResult.Unavailable
         node.values.setSelected(list.snapshot.values[candidate].key, checked)
         return SemanticActionResult.Completed
     }
@@ -207,13 +200,11 @@ private class GridFilterChoiceSource<Row>(
         val selection = ArrayList<SemanticItemKey>()
         for (key in selected) {
             val index = list.snapshot.indexOf(key) ?: continue
-            if (list.indexOf(index) != None)
-                selection.add(SemanticItemKey.Number(index))
+            if (list.indexOf(index) != None) selection.add(SemanticItemKey.Number(index))
         }
         return ItemSemantics(
             this,
-            {
-                index ->
+            { index ->
                 val candidate = list.indices[index]
                 val value = list.snapshot.values[candidate]
                 Some(
@@ -229,14 +220,12 @@ private class GridFilterChoiceSource<Row>(
             },
             search = SemanticItemSearch(name = true, automationId = true),
             selection = Some(SemanticCollectionSelection(selection.toArray(), multiple = true)),
-            setSelected =
-                Some {
-                    key,
-                    checked -> when (key) {
-                        case Number(val candidate) -> choose(candidate, checked)
-                        else -> SemanticActionResult.Unavailable
-                    }
+            setSelected = Some { key, checked ->
+                when (key) {
+                    case Number(val candidate) -> choose(candidate, checked)
+                    else -> SemanticActionResult.Unavailable
                 }
+            }
         )
     }
 }
@@ -246,7 +235,7 @@ private class GridFilterChoiceProps<Row>(val source: GridFilterChoiceSource<Row>
 private class GridFilterChoiceCell<Row>(
     private val props: Props<GridFilterChoiceProps<Row>>,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     private val target = FieldTarget()
     public override fun render(): View {
         val input = props.value
@@ -260,8 +249,7 @@ private class GridFilterChoiceCell<Row>(
                 filterCheckbox(
                     binding(
                         { entry.key in source.node.values.selected },
-                        {
-                            value ->
+                        { value ->
                             source.choose(input.index, value);
                             Unit
                         }
@@ -270,10 +258,12 @@ private class GridFilterChoiceCell<Row>(
                     enabled = ui.enabled
                     theme = ui.input.theme
                     labelTarget = Some(reference)
-                    semantics =
-                        gridFilterControl(source.node.key, f"choice-${input.index}", caption).copy {
-                            description = Some(gridFilterLiteralText(entry.key))
-                        }
+                    semantics = gridFilterControl(
+                        source.node.key,
+                        f"choice-${input.index}",
+                        caption
+                    )
+                        .copy { description = Some(gridFilterLiteralText(entry.key)) }
                 }
             )
             item(

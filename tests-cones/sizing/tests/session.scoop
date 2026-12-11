@@ -1,4 +1,4 @@
-package scoop.grid.tests.sizing
+package scoop.tests.grid.sizing
 
 import scoop.collections.HashSet
 import scoop.graphics.*
@@ -23,9 +23,8 @@ private class GridContentSizingWindowTest {
         val probe = SizingProbe()
         try {
             context(probe.theme) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertEquals(2, probe.submissions)
@@ -40,8 +39,7 @@ private class GridContentSizingWindowTest {
                     probe.created
                 }, natural=${probe.natural.size}"
             )
-            if (error is Exception)
-                error.printStackTrace()
+            if (error is Exception) error.printStackTrace()
             throw error
         } finally {
             probe.close()
@@ -49,7 +47,7 @@ private class GridContentSizingWindowTest {
     }
 }
 
-internal class SizingProbe: Closeable {
+internal class SizingProbe : Closeable {
     var rows = SizingRows()
     val theme = ThemeSource(shadcnTheme())
     val selected = state(sizingModel(this))
@@ -106,11 +104,12 @@ internal class SizingProbe: Closeable {
         when (event) {
             case Resumed -> {
                 active = Some(application)
-                application.setControlFlow(
-                    ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
-                )
-                val native =
-                    application.createWindow(
+                application
+                    .setControlFlow(
+                        ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
+                    )
+                val native = application
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid content sizing";
                             size = LogicalSize(960.0, 660.0)
@@ -120,38 +119,40 @@ internal class SizingProbe: Closeable {
                 ui = host.attach(native, { scope -> SizingScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> {
-                                    root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
-                                    view = Some(ViewProbe(pointer))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) -> {
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                        view = Some(ViewProbe(pointer))
+                                    }
                                 }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(
-                            application.proxy(),
-                            { tag -> inspect(tag) },
-                            { tag, result -> completed(tag, result) }
-                        )
+                calls = Some(
+                    NativeCalls(
+                        application.proxy(),
+                        { tag -> inspect(tag) },
+                        { tag, result -> completed(tag, result) }
                     )
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
-            case NewEvents(StartCause.Deadline) -> fail(
-                Some(f"sizing timeout at ${phase}, focused=${window?.isFocused ?: false}")
-            )
+            case NewEvents(StartCause.Deadline) ->
+                fail(
+                    Some(f"sizing timeout at ${phase}, focused=${window?.isFocused ?: false}")
+                )
             else -> {}
         }
     }
     fun accepted() {
-        if (finished || waiting || !(window?.isFocused ?: false))
-            return
+        if (finished || waiting || !(window?.isFocused ?: false)) return
         waiting = true
         retry = false
         when (phase) {
@@ -170,21 +171,20 @@ internal class SizingProbe: Closeable {
         }
         phase += 1
         advance()
-        if (!finished && !waiting)
-            frame!!.requestFrame()
+        if (!finished && !waiting) frame!!.requestFrame()
     }
     fun keep(node: NativeNode): NativeNode {
         held.add(node);
         return node
     }
-    fun identified(id: String): NativeNode =
-        keep(root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}")))
+    fun identified(id: String): NativeNode = keep(
+        root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}"))
+    )
     fun named(node: NativeNode, name: String): NativeNode? {
         if (node.flag(0) && (node.text(0, Some(name)) || node.text(1, Some(name))))
             return Some(node)
-        if (node.text(2, Some("AXTable")))
-            return None
-        for (index in 0L ..< node.count) {
+        if (node.text(2, Some("AXTable"))) return None
+        for (index in 0L..<node.count) {
             val found = named(keep(node.child(index)), name)
             when (found) {
                 case Some(_) -> return found;
@@ -195,8 +195,7 @@ internal class SizingProbe: Closeable {
     }
     fun entry(id: String): GridColumnState {
         for (entry in model.columnState)
-            if (entry.id.value == id)
-                return entry
+            if (entry.id.value == id) return entry
         return fail(Some(f"missing ${id}"))
     }
     fun capture() {
@@ -226,13 +225,13 @@ internal class SizingProbe: Closeable {
             retry = true;
             return
         }
-        val actual =
-            when (fit!!.result) {
-                case Applied(val value) -> value
-                else -> fail(Some(f"expected applied fit at ${phase}"))
-            }
+        val actual = when (fit!!.result) {
+            case Applied(val value) -> value
+            else -> fail(Some(f"expected applied fit at ${phase}"))
+        }
         when (width) {
             case Some(val value) -> assertEquals(value, actual)
+
             case None -> {
                 assertTrue(actual > 40.0);
                 assertTrue(actual < 100.0)
@@ -242,14 +241,11 @@ internal class SizingProbe: Closeable {
         assertTrue(before!! === model.result)
         assertFalse(fit!!.cancel())
         assertEquals(
-            if (custom)
-                end - first
-            else
-                0L,
+            if (custom) end - first else 0L,
             natural.size
         )
         if (custom)
-            for (row in first ..< end)
+            for (row in first..<end)
                 assertTrue(natural.contains(GridCellAddress(ViewKey.Number(row), GridColumnId(id))))
         assertTrue(
             rows.reads - readBase < 100L,
@@ -276,20 +272,26 @@ internal class SizingProbe: Closeable {
     fun escape() {
         @Unsafe
         {
-            window!!.acquireNativeWindow().use {
-                lease -> @Unsafe
-                {
-                    when (lease.handle) {
-                        case AppKit(_, val pointer) -> "\u001b".withUtf8Bytes {
-                            bytes,
-                            length -> @Unsafe
-                            {
-                                assertEquals(0, nativeEditorKey(pointer, 53, bytes, length, 0))
-                            }
+            window!!
+                .acquireNativeWindow()
+                .use { lease ->
+                    @Unsafe
+                    {
+                        when (lease.handle) {
+                            case AppKit(_, val pointer) ->
+                                "\u001b"
+                                    .withUtf8Bytes { bytes, length ->
+                                        @Unsafe
+                                        {
+                                            assertEquals(
+                                                0,
+                                                nativeEditorKey(pointer, 53, bytes, length, 0)
+                                            )
+                                        }
+                                    }
                         }
                     }
                 }
-            }
         }
     }
     public override fun close() {

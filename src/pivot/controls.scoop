@@ -30,10 +30,8 @@ internal fun <Row> gridPivotControls(input: GridColumnsPanelProps<Row>, enabled:
     )
 
 internal fun <Row> gridHasPivotControls(model: DataGridState<Row>): Boolean {
-    if (model.isTree)
-        return false
-    if (model.pivot != None)
-        return true
+    if (model.isTree) return false
+    if (model.pivot != None) return true
     for (column in model.sourceColumns)
         when (column.pivoting) {
             case Some(_) -> return true;
@@ -45,7 +43,7 @@ internal fun <Row> gridHasPivotControls(model: DataGridState<Row>): Boolean {
 private class GridPivotControls<Row>(
     private val props: Props<GridPivotControlsProps<Row>>,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     private var selected: GridColumnId? = None
     private var model = props.value.input.state
     private val revision = state(0L)
@@ -59,8 +57,7 @@ private class GridPivotControls<Row>(
             !input.input.handle.isSubmitting
     }
     private fun change(action: (DataGridState<Row>) -> Unit) {
-        if (!available())
-            return
+        if (!available()) return
         val input = props.value.input
         val before = input.state.query
         if (!gridQueryReady(Some(input.handle))) {
@@ -76,8 +73,7 @@ private class GridPivotControls<Row>(
         } catch (error: IllegalArgumentException) {
             message = Some(error.message ?: "分析配置无效")
         }
-        if (scope.isMounted)
-            revision.value += 1L
+        if (scope.isMounted) revision.value += 1L
     }
     public override fun render(): View {
         revision.value
@@ -101,15 +97,12 @@ private class GridPivotControls<Row>(
                 case Some(_) -> allowed = true;
                 case None -> {}
             }
-            if (allowed)
-                choices.add(Choice(column.id.viewKey, column.id, column.title))
+            if (allowed) choices.add(Choice(column.id.viewKey, column.id, column.title))
         }
         var found = false
         for (choice in choices)
-            if (selected == Some(choice.value))
-                found = true
-        if (!found)
-            selected = Some(choices[0L].value)
+            if (selected == Some(choice.value)) found = true
+        if (!found) selected = Some(choices[0L].value)
         val id = selected!!
         val definition = model.sourceColumn(id)
         val controls = this
@@ -119,27 +112,25 @@ private class GridPivotControls<Row>(
                     pivotCheckbox(
                         binding<Boolean>(
                             { model.pivot != None },
-                            {
-                                value -> controls.change {
-                                    state -> state.setPivot(
-                                        if (value)
-                                            Some(GridPivot())
-                                        else
-                                            None
-                                    )
-                                }
+                            { value ->
+                                controls
+                                    .change { state ->
+                                        state
+                                            .setPivot(
+                                                if (value) Some(GridPivot()) else None
+                                            )
+                                    }
                             }
                         )
                     ) {
                         key = ViewKey.Text("grid-pivot-enabled")
-                        enabled =
-                            active && (model.pivot != None || model.query.aggregations.size > 0L)
+                        enabled = active &&
+                            (model.pivot != None || model.query.aggregations.size > 0L)
                         theme = input.theme
-                        semantics =
-                            ComponentSemantics(
-                                name = Some(labels.enabled),
-                                automationId = Some("grid-pivot-enabled")
-                            )
+                        semantics = ComponentSemantics(
+                            name = Some(labels.enabled),
+                            automationId = Some("grid-pivot-enabled")
+                        )
                     }
                 )
                 add(
@@ -155,8 +146,8 @@ private class GridPivotControls<Row>(
                 pivotSelect(
                     binding<GridColumnId?>(
                         { controls.selected },
-                        {
-                            value -> if (controls.available()) {
+                        { value ->
+                            if (controls.available()) {
                                 controls.selected = value
                                 controls.message = None
                                 controls.revision.value += 1L
@@ -169,25 +160,25 @@ private class GridPivotControls<Row>(
                     enabled = active
                     fonts = input.fonts
                     theme = input.theme
-                    semantics =
-                        ComponentSemantics(
-                            name = Some(labels.source),
-                            automationId = Some("grid-pivot-source")
-                        )
+                    semantics = ComponentSemantics(
+                        name = Some(labels.source),
+                        automationId = Some("grid-pivot-source")
+                    )
                 }
             )
             when (definition.grouping) {
-                case Some(_) -> add(
-                    gridColumnGroupingControl(
-                        model,
-                        definition,
-                        active,
-                        input.labels.grouping,
-                        input.fonts,
-                        input.theme,
-                        { query -> controls.change { state -> state.setQuery(query) } }
+                case Some(_) ->
+                    add(
+                        gridColumnGroupingControl(
+                            model,
+                            definition,
+                            active,
+                            input.labels.grouping,
+                            input.fonts,
+                            input.theme,
+                            { query -> controls.change { state -> state.setQuery(query) } }
+                        )
                     )
-                )
                 case None -> {}
             }
             if (definition.aggregations.size > 0L)
@@ -203,28 +194,32 @@ private class GridPivotControls<Row>(
                     )
                 )
             when (definition.pivoting) {
-                case Some(_) -> if (model.pivot != None)
-                    add(
-                        gridPivotDimensionControl(
-                            model,
-                            definition,
-                            active,
-                            labels,
-                            input.fonts,
-                            input.theme,
-                            { value -> controls.change { state -> state.setPivot(Some(value)) } }
+                case Some(_) ->
+                    if (model.pivot != None)
+                        add(
+                            gridPivotDimensionControl(
+                                model,
+                                definition,
+                                active,
+                                labels,
+                                input.fonts,
+                                input.theme,
+                                { value ->
+                                    controls.change { state -> state.setPivot(Some(value)) }
+                                }
+                            )
                         )
-                    )
                 case None -> {}
             }
             when (controls.message) {
-                case Some(val text) -> add(
-                    pivotLabel(input.labels.error(text)) {
-                        fonts = input.fonts;
-                        theme = input.theme
-                        semantics = ComponentSemantics(automationId = Some("grid-pivot-error"))
-                    }
-                )
+                case Some(val text) ->
+                    add(
+                        pivotLabel(input.labels.error(text)) {
+                            fonts = input.fonts;
+                            theme = input.theme
+                            semantics = ComponentSemantics(automationId = Some("grid-pivot-error"))
+                        }
+                    )
                 case None -> {}
             }
             spacing = 6.0

@@ -11,19 +11,16 @@ internal class GridDetailPosition(val parentIndex: Long, val info: GridDetailRow
 internal class GridDetailSource<Row>(
     private val source: GridRowSource<Row>,
     val positions: Array<GridDetailPosition>
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val details = HashMap<ViewKey, Long>()
     public override val count: Long = source.count + positions.size
     public override fun unavailable(start: Long, count: Long): Array<GridExternalRange> {
         val first = start - before(start)
         val end = start + count - before(start + count)
-        return if (end > first)
-            source.unavailable(first, end - first)
-        else
-            []
+        return if (end > first) source.unavailable(first, end - first) else []
     }
     init {
-        for (at in 0L ..< positions.size)
+        for (at in 0L..<positions.size)
             details.put(GridRowKey.Detail(positions[at].info.parent).viewKey, at)
     }
     private fun detailIndex(at: Long): Long = positions[at].parentIndex + at + 1L
@@ -32,10 +29,7 @@ internal class GridDetailSource<Row>(
         var end = positions.size
         while (first < end) {
             val middle = first + (end - first) / 2L
-            if (detailIndex(middle) < index)
-                first = middle + 1L
-            else
-                end = middle
+            if (detailIndex(middle) < index) first = middle + 1L else end = middle
         }
         return first
     }
@@ -72,10 +66,7 @@ internal class GridDetailSource<Row>(
         var end = positions.size
         while (first < end) {
             val middle = first + (end - first) / 2L
-            if (positions[middle].parentIndex < original)
-                first = middle + 1L
-            else
-                end = middle
+            if (positions[middle].parentIndex < original) first = middle + 1L else end = middle
         }
         return Some(original + first)
     }
@@ -100,25 +91,22 @@ internal fun <Row> gridDetailResult(
     details: GridDetailState<Row>
 ): GridResult<Row> {
     val definition = details.definition ?: return result
-    if (details.keys.size == 0L)
-        return result
+    if (details.keys.size == 0L) return result
     val positions = ArrayList<GridDetailPosition>()
     var top = 0L
     var bottom = 0L
     for (key in details.keys) {
         val index = result.rows.indexOfKey(GridRowKey.Data(key)) ?: continue
         positions.add(GridDetailPosition(index, GridDetailRow(key, definition.label)))
-        if (index < result.topCount)
-            top += 1L
-        if (index >= result.rows.count - result.bottomCount)
-            bottom += 1L
+        if (index < result.topCount) top += 1L
+        if (index >= result.rows.count - result.bottomCount) bottom += 1L
     }
-    if (positions.size == 0L)
-        return result
+    if (positions.size == 0L) return result
     gridRequire(result.rows.count <= Long.MAX_VALUE - positions.size, "detail row count overflow")
-    positions.sortWith(
-        comparatorOf<GridDetailPosition> { a, b -> a.parentIndex.compareTo(b.parentIndex) }
-    )
+    positions
+        .sortWith(
+            comparatorOf<GridDetailPosition> { a, b -> a.parentIndex.compareTo(b.parentIndex) }
+        )
     return GridResult(
         GridDetailSource(result.rows, positions.toArray()),
         result.pageRows,

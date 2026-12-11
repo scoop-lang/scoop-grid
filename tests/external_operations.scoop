@@ -29,13 +29,14 @@ private class GridExternalOperationsTest {
         assertFailsWith<GridDataUnavailableException> { model.exportCsv() }
         assertEquals(
             "0\r\n1\r\n4\r\n5\r\n",
-            model.exportCsv(
-                GridCsvOptions(
-                    scope = GridExportScope.LoadedRows,
-                    includeHeaders = false,
-                    columns = Some([GridColumnId("id")])
+            model
+                .exportCsv(
+                    GridCsvOptions(
+                        scope = GridExportScope.LoadedRows,
+                        includeHeaders = false,
+                        columns = Some([GridColumnId("id")])
+                    )
                 )
-            )
         )
         assertEquals(None, model.findCell("记录 3"))
         assertEquals(2L, probe.requests.size)
@@ -58,9 +59,10 @@ private class GridExternalOperationsTest {
         probe.last.complete(externalPage(0L, 2L, Some(2L), true))
         assertEquals(
             "1\r\n0\r\n",
-            model.exportCsv(
-                GridCsvOptions(includeHeaders = false, columns = Some([GridColumnId("id")]))
-            )
+            model
+                .exportCsv(
+                    GridCsvOptions(includeHeaders = false, columns = Some([GridColumnId("id")]))
+                )
         )
         assertEquals(1L, model.result.topCount)
         assertEquals(1L, model.result.bottomCount)
@@ -87,14 +89,16 @@ private class GridExternalOperationsTest {
         model.setPinnedRows(GridPinnedRows([ViewKey.Number(8L)]))
         assertEquals(2L, probe.requests.size)
         assertEquals(ViewKey.Number(8L), probe.last.pinnedRows.top[0L])
-        probe.last.complete(
-            GridExternalPage<Long>(
-                [],
-                Some(0L),
-                true,
-                pinned = Some(TableRows([TableRecord(ViewKey.Number(8L), 88L)]))
+        probe
+            .last
+            .complete(
+                GridExternalPage<Long>(
+                    [],
+                    Some(0L),
+                    true,
+                    pinned = Some(TableRows([TableRecord(ViewKey.Number(8L), 88L)]))
+                )
             )
-        )
         assertEquals(1L, model.result.rows.count)
         assertEquals(Some("88"), model.copyText(Some(externalAddress(8L))))
         assertTrue(model.evictExternal(externalRange(0L, 1L)))
@@ -105,41 +109,37 @@ private class GridExternalOperationsTest {
     @Test
     fun `external pivot publishes its typed values and complete columns in one result`() {
         val probe = ExternalProbe()
-        val query =
-            GridQuery(
-                grouping = [GridColumnId("id")],
-                aggregations =
-                    [GridAggregationSelection(GridColumnId("id"), GridAggregateId("sum"))],
-                pivot = Some(GridPivot([GridSort(GridColumnId("id"))]))
-            )
+        val query = GridQuery(
+            grouping = [GridColumnId("id")],
+            aggregations = [GridAggregationSelection(GridColumnId("id"), GridAggregateId("sum"))],
+            pivot = Some(GridPivot([GridSort(GridColumnId("id"))]))
+        )
         val model = probe.model(query)
         probe.forbidReads = true
         val consumer = probe.attach(model)
-        val id =
-            GridColumnId(
-                GridColumnKey.Pivot(
+        val id = GridColumnId(
+            GridColumnKey
+                .Pivot(
                     GridPivotColumnKey(
                         [GridGroupPart(GridColumnId("id"), GridLiteral.Integer(2026L))],
                         GridAggregationSelection(GridColumnId("id"), GridAggregateId("sum"))
                     )
                 )
-            )
+        )
         val columns = GridExternalColumns([gridResultColumn<Long>(id, "2026")])
-        val values =
-            gridProvidedAggregations(
-                [
-                    gridProvidedAggregate(
-                        id,
-                        GridAggregateId("sum"),
-                        Some(9007199254740993L),
-                        gridLongValues()
-                    )
-                ]
-            )
-        val group =
-            GridExternalItem<Long>(
-                GridRow.Group(gridExternalGroup(externalPath(1L), "Group", Some(2L), values))
-            )
+        val values = gridProvidedAggregations(
+            [
+                gridProvidedAggregate(
+                    id,
+                    GridAggregateId("sum"),
+                    Some(9007199254740993L),
+                    gridLongValues()
+                )
+            ]
+        )
+        val group = GridExternalItem<Long>(
+            GridRow.Group(gridExternalGroup(externalPath(1L), "Group", Some(2L), values))
+        )
         assertFailsWith<IllegalArgumentException> {
             probe.last.complete(GridExternalPage([group], Some(1L), true))
         }

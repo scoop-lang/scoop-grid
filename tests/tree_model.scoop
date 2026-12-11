@@ -57,30 +57,30 @@ private class GridTreeModelTest {
     fun `tree duplicate missing and cyclic parents fail before publishing a replacement`() {
         val model = treeModel()
         val before = model.result
-        val bad =
+        val bad = [
+            [TreeRecord(1L, None, "a", None), TreeRecord(1L, None, "b", None)],
+            [TreeRecord(1L, Some(9L), "a", None)],
+            [TreeRecord(1L, Some(1L), "a", None)],
             [
-                [TreeRecord(1L, None, "a", None), TreeRecord(1L, None, "b", None)],
-                [TreeRecord(1L, Some(9L), "a", None)],
-                [TreeRecord(1L, Some(1L), "a", None)],
-                [
-                    TreeRecord(1L, None, "ok", None),
-                    TreeRecord(2L, Some(3L), "a", None),
-                    TreeRecord(3L, Some(2L), "b", None)
-                ]
+                TreeRecord(1L, None, "ok", None),
+                TreeRecord(2L, Some(3L), "a", None),
+                TreeRecord(3L, Some(2L), "b", None)
             ]
+        ]
         for (records in bad) {
             assertFailsWith<IllegalArgumentException> { model.replaceData(TreeSource(records)) }
             assertTrue(model.result === before)
         }
         val definition = model.treeData!!
         assertFailsWith<IllegalStateException> {
-            model.setTreeData(
-                Some(
-                    GridTreeData<TreeRecord>(
-                        { _ -> throw IllegalStateException(Some("parent failure")) }
+            model
+                .setTreeData(
+                    Some(
+                        GridTreeData<TreeRecord>(
+                            { _ -> throw IllegalStateException(Some("parent failure")) }
+                        )
                     )
                 )
-            )
         }
         assertTrue(model.treeData!! === definition)
         assertTrue(model.result === before)
@@ -91,21 +91,14 @@ private class GridTreeModelTest {
     @Test
     fun `tree deep ancestry and filtered paths are iterative and reuse validated parents`() {
         val reads = TreeReads()
-        val records =
-            Array<TreeRecord>(10000L) {
-                index -> TreeRecord(
-                    index,
-                    if (index == 0L)
-                        None
-                    else
-                        Some(index - 1L),
-                    if (index == 9999L)
-                        "hit"
-                    else
-                        "path",
-                    Some(index)
-                )
-            }
+        val records = Array<TreeRecord>(10000L) { index ->
+            TreeRecord(
+                index,
+                if (index == 0L) None else Some(index - 1L),
+                if (index == 9999L) "hit" else "path",
+                Some(index)
+            )
+        }
         val model = treeModel(TreeSource(records, reads), GridQuery())
         assertEquals(10000L, model.result.rows.count)
         assertEquals(9999L, model.result.rows.hierarchyAt(9999L)!!.level)
@@ -128,22 +121,30 @@ private class GridTreeModelTest {
     fun `tree sort orders siblings by original values while equal names keep source order`() {
         val source = TreeSource(treeRecords())
         val model = treeModel(source)
-        model.setQuery(
-            model.query.withSorting(
-                [GridSort(GridColumnId("amount"), GridSortDirection.Descending)]
+        model
+            .setQuery(
+                model
+                    .query
+                    .withSorting(
+                        [GridSort(GridColumnId("amount"), GridSortDirection.Descending)]
+                    )
             )
-        )
         treeAssertRows(model, [20L, 21L, 10L, 12L, 13L, 11L, 30L])
         model.setQuery(model.query.withSorting([GridSort(GridColumnId("name"))]))
         treeAssertRows(model, [30L, 10L, 12L, 13L, 11L, 20L, 21L])
-        model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("name"),
-                    GridCondition.Compare(GridComparison.Equal, GridLiteral.Text("same"))
-                )
+        model
+            .setQuery(
+                model
+                    .query
+                    .withFilter(
+                        GridFilter
+                            .Column(
+                                GridColumnId("name"),
+                                GridCondition
+                                    .Compare(GridComparison.Equal, GridLiteral.Text("same"))
+                            )
+                    )
             )
-        )
         treeAssertRows(model, [10L, 20L])
         assertEquals(None, model.result.rows.hierarchyAt(0L)!!.expanded)
         assertEquals(2L, model.result.totalRows)
@@ -184,12 +185,12 @@ private class GridTreeModelTest {
     @Test
     fun `tree root pages retain whole branches subtotals and unique fixed records`() {
         val source = TreeSource(treeRecords())
-        val model =
-            treeModel(
-                source,
-                treeQuery().withPagination(GridPagination.Page(0L, 1L))
+        val model = treeModel(
+            source,
+            treeQuery()
+                .withPagination(GridPagination.Page(0L, 1L))
                 .withTreeTotals(GridTotals(GridTotalPlacement.After, "Sub"))
-            )
+        )
         assertEquals(3L, model.result.pageCount)
         assertEquals(4L, model.result.pageRows.count)
         assertEquals(6L, model.result.rows.count)

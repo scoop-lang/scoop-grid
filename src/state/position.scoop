@@ -12,15 +12,14 @@ private class GridSavedReading<Row>(
     val revision: ULong,
     val position: GridReadingPosition?
 ) {
-    fun current(value: DataGridState<Row>): Boolean =
-        model ===
-            value &&
-            result ===
-            value.result &&
-            columns ===
-            value.columnState &&
-            revision ==
-            scroll.requestRevision
+    fun current(value: DataGridState<Row>): Boolean = model ===
+        value &&
+        result ===
+        value.result &&
+        columns ===
+        value.columnState &&
+        revision ==
+        scroll.requestRevision
 }
 
 private class GridPendingView<Row>(
@@ -32,19 +31,18 @@ private class GridPendingView<Row>(
     val position: GridReadingPosition?,
     val focus: GridCellAddress?
 ) {
-    fun matches(input: GridRootProps<Row>): Boolean =
-        model ===
-            input.input.state &&
-            result ===
-            model.result &&
-            result.rows ===
-            input.rows.source &&
-            columns ===
-            model.columnState &&
-            scroll ===
-            input.scroll &&
-            revision ==
-            input.scroll.requestRevision
+    fun matches(input: GridRootProps<Row>): Boolean = model ===
+        input.input.state &&
+        result ===
+        model.result &&
+        result.rows ===
+        input.rows.source &&
+        columns ===
+        model.columnState &&
+        scroll ===
+        input.scroll &&
+        revision ==
+        input.scroll.requestRevision
 }
 
 /** Restores a saved reading position through the ordinary accepted layout. */
@@ -58,33 +56,24 @@ internal class GridViewStateController<Row>(private val session: GridSession<Row
     }
     fun save(includePosition: Boolean, includeFocus: Boolean): GridViewState? {
         val model = session.currentModel ?: return None
-        if (!session.active)
-            return None
-        val position =
-            when (reading) {
-                case Some(val saved) -> if (includePosition && saved.current(model))
-                    saved.position
-                else
-                    None
-                case None -> None
-            }
-        val focus =
-            if (includeFocus)
-                recent
-            else
-                None
-        val validFocus =
-            when (focus) {
-                case Some(val address) -> if (
-                    model.result.rows.indexOfKey(address.row) !=
-                        None &&
-                        model.visibleColumn(address.column)
+        if (!session.active) return None
+        val position = when (reading) {
+            case Some(val saved) ->
+                if (includePosition && saved.current(model)) saved.position else None
+            case None -> None
+        }
+        val focus = if (includeFocus) recent else None
+        val validFocus = when (focus) {
+            case Some(val address) ->
+                if (model.result.rows.indexOfKey(address.row) !=
+                    None &&
+                    model.visibleColumn(address.column)
                 )
                     focus
                 else
                     None
-                case None -> None
-            }
+            case None -> None
+        }
         return Some(model.saveViewState(position, validFocus))
     }
     fun restore(value: GridViewState, restoreFocus: Boolean): GridRestoreResult {
@@ -97,41 +86,35 @@ internal class GridViewStateController<Row>(private val session: GridSession<Row
             case Committed -> {}
             else -> return GridRestoreResult.Rejected("请先完成当前单元格的编辑或保存")
         }
-        if (
-            !session.active ||
-                !session.enabled ||
-                !session.inputEnabled ||
-                !session.usesModel(model)
+        if (!session.active ||
+            !session.enabled ||
+            !session.inputEnabled ||
+            !session.usesModel(model)
         )
             return GridRestoreResult.Rejected("网格已更新，请重新恢复")
         return try {
             val report = model.restoreViewState(value)
             session.cancel()
             recent = report.state.focusedCell
-            if (
-                session.active &&
-                    session.enabled &&
-                    session.usesModel(model) &&
-                    model.query ==
-                    report.state.query &&
-                    gridArrayEqual(model.columnState, report.state.columns) &&
-                    model.pinnedRows.same(report.state.pinnedRows)
+            if (session.active &&
+                session.enabled &&
+                session.usesModel(model) &&
+                model.query ==
+                report.state.query &&
+                gridArrayEqual(model.columnState, report.state.columns) &&
+                model.pinnedRows.same(report.state.pinnedRows)
             ) {
-                pending =
-                    Some(
-                        GridPendingView(
-                            model,
-                            model.result,
-                            model.columnState,
-                            scroll,
-                            scroll.requestRevision,
-                            report.state.readingPosition,
-                            if (restoreFocus)
-                                report.state.focusedCell
-                            else
-                                None
-                        )
+                pending = Some(
+                    GridPendingView(
+                        model,
+                        model.result,
+                        model.columnState,
+                        scroll,
+                        scroll.requestRevision,
+                        report.state.readingPosition,
+                        if (restoreFocus) report.state.focusedCell else None
                     )
+                )
                 session.requestLayout()
             }
             GridRestoreResult.Restored(report)
@@ -141,8 +124,7 @@ internal class GridViewStateController<Row>(private val session: GridSession<Row
     }
     fun placement(input: GridRootProps<Row>): GridViewPlacement? {
         val request = pending ?: return None
-        if (
-            !session.active || !session.enabled || !session.inputEnabled || !request.matches(input)
+        if (!session.active || !session.enabled || !session.inputEnabled || !request.matches(input)
         ) {
             pending = None
             return None
@@ -163,40 +145,40 @@ internal class GridViewStateController<Row>(private val session: GridSession<Row
         plan: GridMeasurePlan,
         value: GridRowReading<Row>
     ): GridCellAddress? {
-        if (
-            input.input.state.result.rows !==
-                value.source ||
-                value.revision !=
-                input.scroll.requestRevision
+        if (input.input.state.result.rows !==
+            value.source ||
+            value.revision !=
+            input.scroll.requestRevision
         )
             return None
         val density = input.columns.appearance.density
-        val position =
-            when (value.anchor) {
-                case Some(val anchor) -> Some(
+        val position = when (value.anchor) {
+            case Some(val anchor) ->
+                Some(
                     GridReadingPosition(
                         input.rows.source.rowKeyAt(anchor.index),
                         anchor.inside / density,
                         plan.scroll.snapshot.offset.x / density
                     )
                 )
-                case None -> None
-            }
-        reading =
-            Some(
-                GridSavedReading(
-                    input.input.state,
-                    input.input.state.result,
-                    input.input.state.columnState,
-                    input.scroll,
-                    value.revision,
-                    position
-                )
+            case None -> None
+        }
+        reading = Some(
+            GridSavedReading(
+                input.input.state,
+                input.input.state.result,
+                input.input.state.columnState,
+                input.scroll,
+                value.revision,
+                position
             )
+        )
         val request = pending ?: return None
         pending = None
-        return if (
-            session.active && session.enabled && session.inputEnabled && request.matches(input)
+        return if (session.active &&
+            session.enabled &&
+            session.inputEnabled &&
+            request.matches(input)
         )
             request.focus
         else

@@ -1,4 +1,4 @@
-package scoop.grid.tests.controls
+package scoop.tests.grid.controls
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -11,7 +11,7 @@ internal class ControlScene(
     private val probe: ControlProbe,
     private val active: ActiveApplication,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         val active = this.active
@@ -34,7 +34,7 @@ private class ControlFrame(
     private val probe: ControlProbe,
     private val active: ActiveApplication,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     public override fun onMount() {
         probe.frame = Some(scope)
     }
@@ -53,9 +53,9 @@ private class ControlFrame(
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            frame -> if (frame.submission == FrameSubmission.Accepted)
-                probe.advance(active)
-        }
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission == FrameSubmission.Accepted) probe.advance(active)
+            }
     }
 }

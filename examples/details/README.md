@@ -6,7 +6,7 @@
 
 ```sh
 scoop check --release examples/details
-scoop run --release examples/details
+scoop run --release --example details
 ```
 
 可以通过客户列旁的按钮或 Alt＋Enter 展开／收起；父格上的 Alt＋Down 进入详情，Escape 在内部控件处理之后返回父行。工具栏提供首单展开、进入详情、收起全部及固定父行；快速筛选和分页不会把详情算成额外订单。右侧继续使用同一个列工具面板。

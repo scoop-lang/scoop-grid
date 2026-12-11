@@ -1,4 +1,4 @@
-package scoop.grid.tests.window
+package scoop.tests.grid.window
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -25,9 +25,8 @@ private class GridWindowTest {
             val clipboard = saveNativeClipboard() ?: fail(Some("cannot save clipboard"))
             try {
                 context(ThemeSource(shadcnTheme())) {
-                    UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                        host -> Application().run(host)
-                    }
+                    UiHost { host, active, event -> probe.event(host, active, event) }
+                        .use { host -> Application().run(host) }
                 }
             } finally {
                 try {
@@ -53,8 +52,7 @@ private class GridWindowTest {
         assertTrue(probe.cells.all.size < 1600L)
         assertTrue(probe.rows.reads < 300L)
         for (record in probe.cells.all)
-            if (record.mounts > 0)
-                assertEquals(record.mounts, record.closes)
+            if (record.mounts > 0) assertEquals(record.mounts, record.closes)
     }
 }
 
@@ -78,13 +76,15 @@ internal class GridWindowProbe {
         model.setColumnState(GridColumnState(GridColumnId("column-0"), pin = GridPin.Start))
         model.setColumnState(GridColumnState(GridColumnId("column-299"), pin = GridPin.End))
     }
-    fun address(row: Long, column: Long): GridCellAddress =
-        GridCellAddress(ViewKey.Number(row), GridColumnId(f"column-${column}"))
+    fun address(row: Long, column: Long): GridCellAddress = GridCellAddress(
+        ViewKey.Number(row),
+        GridColumnId(f"column-${column}")
+    )
     fun event(host: UiHost, active: ActiveApplication, event: ApplicationEvent) {
         when (event) {
             case Resumed -> {
-                val window =
-                    active.createWindow(
+                val window = active
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid native viewport";
                             size = LogicalSize(640.0, 360.0)
@@ -93,29 +93,28 @@ internal class GridWindowProbe {
                 this.window = Some(window)
                 window.requestFocus()
                 host.attach(window, { scope -> WindowScene(this, active, scope) })
-                active.setControlFlow(
-                    ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(20L))
-                )
+                active
+                    .setControlFlow(
+                        ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(20L))
+                    )
             }
-            case NewEvents(StartCause.Deadline) -> fail(
-                Some(
-                    f"grid timeout at phase ${phase}, navigation=${navigation.phase}, editing=${
-                        editing.phase
-                    }, cells=${cells.live.size}, pending=${handle.isPending}, nativeFocus=${
-                        window?.isFocused ?: false
-                    }, navigationFocus=${navigation.focusDescription}, navigationPending=${
-                        navigation.handle.isPending
-                    }, lastKey=${navigation.lastKey}"
+
+            case NewEvents(StartCause.Deadline) ->
+                fail(
+                    Some(
+                        f"grid timeout at phase ${phase}, navigation=${navigation.phase}, editing=${
+                            editing.phase
+                        }, cells=${cells.live.size}, pending=${handle.isPending}, nativeFocus=${
+                            window?.isFocused ?: false
+                        }, navigationFocus=${navigation.focusDescription}, navigationPending=${
+                            navigation.handle.isPending
+                        }, lastKey=${navigation.lastKey}"
+                    )
                 )
-            )
-            case Window(
-                _,
-                WindowEvent.TextInput(TextInputEvent.Enabled(val value))
-            ) -> editing.connection = value
-            case Window(
-                _,
-                WindowEvent.TextInput(TextInputEvent.Disabled(_))
-            ) -> editing.connection = None
+            case Window(_, WindowEvent.TextInput(TextInputEvent.Enabled(val value))) ->
+                editing.connection = value
+            case Window(_, WindowEvent.TextInput(TextInputEvent.Disabled(_))) ->
+                editing.connection = None
             else -> {}
         }
     }
@@ -124,19 +123,22 @@ internal class GridWindowProbe {
             case - 1 -> {
                 phase = -2
                 assertTrue(
-                    active.proxy().post {
-                        _ ->
-                        assertTrue(sendSurfaceScroll(window!!, 240.0, 150.0, -4, 0))
-                        assertTrue(
-                            active.proxy().post {
-                                _ ->
-                                phase = 0
-                                frame.requestFrame()
-                            }
-                        )
-                    }
+                    active
+                        .proxy()
+                        .post { _ ->
+                            assertTrue(sendSurfaceScroll(window!!, 240.0, 150.0, -4, 0))
+                            assertTrue(
+                                active
+                                    .proxy()
+                                    .post { _ ->
+                                        phase = 0
+                                        frame.requestFrame()
+                                    }
+                            )
+                        }
                 )
             }
+
             case 0 -> {
                 assertEquals(Point(160.0, 0.0), scroll.offset)
                 assertTrue(cells.live.size > 0L && cells.live.size < 150L)
@@ -146,6 +148,7 @@ internal class GridWindowProbe {
                 assertEquals(Some(target), handle.pendingCell)
                 phase = 1
             }
+
             case 1 -> {
                 if (handle.focusedCell == Some(target)) {
                     assertTrue(scroll.offset.x > 17000.0 && scroll.offset.y > 139000.0)
@@ -156,6 +159,7 @@ internal class GridWindowProbe {
                     phase = 2
                 }
             }
+
             case 2 -> {
                 assertEquals(Some(target), handle.focusedCell)
                 assertEquals(Point(0.0, 0.0), scroll.offset)
@@ -164,21 +168,25 @@ internal class GridWindowProbe {
                 assertTrue(handle.focusCell(address(99999999L, 299L)))
                 phase = 3
             }
+
             case 3 -> {
                 if (handle.focusedCell == Some(address(99999999L, 299L))) {
                     assertFalse(handle.focusCell(address(100000000L, 1L)))
-                    model.setColumnState(
-                        GridColumnState(GridColumnId("column-150"), visible = false)
-                    )
+                    model
+                        .setColumnState(
+                            GridColumnState(GridColumnId("column-150"), visible = false)
+                        )
                     phase = 4
                 }
             }
+
             case 4 -> {
                 assertFalse(handle.focusCell(address(3L, 150L)))
                 assertTrue(handle.focusCell(address(7000L, 180L)))
                 assertTrue(outside.requestFocus())
                 phase = 5
             }
+
             case 5 -> {
                 if (outside.hasFocus) {
                     assertFalse(handle.isPending)
@@ -188,10 +196,12 @@ internal class GridWindowProbe {
                     phase = 6
                 }
             }
+
             case 6 -> {
                 assertTrue(handle.focusCell(address(123L, 10L)))
                 phase = 7
             }
+
             case 7 -> {
                 if (handle.focusedCell == Some(address(123L, 10L))) {
                     assertTrue(scroll.offset.x > 24000.0)
@@ -199,16 +209,19 @@ internal class GridWindowProbe {
                     phase = 8
                 }
             }
+
             case 8 -> {
                 assertTrue(cells.live.size < 70L)
                 show.value = false
                 phase = 9
             }
+
             case 9 -> {
                 assertFalse(handle.isAttached)
                 assertEquals(0L, cells.live.size)
                 navigation.start(window!!)
             }
+
             else -> {}
         }
     }
@@ -218,7 +231,7 @@ private class WindowScene(
     private val probe: GridWindowProbe,
     private val active: ActiveApplication,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         val active = this.active
@@ -253,7 +266,7 @@ private class WindowFrame(
     private val probe: GridWindowProbe,
     private val active: ActiveApplication,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     public override fun measure(context: MeasureContext, constraints: Constraints): LayoutResult<
         Unit
     > {
@@ -266,9 +279,9 @@ private class WindowFrame(
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            frame -> if (frame.submission == FrameSubmission.Accepted)
-                probe.advance(active, scope)
-        }
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission == FrameSubmission.Accepted) probe.advance(active, scope)
+            }
     }
 }

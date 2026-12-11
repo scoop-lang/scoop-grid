@@ -1,4 +1,4 @@
-package scoop.grid.tests.query
+package scoop.tests.grid.query
 
 import scoop.test.*
 import scoop.tests.surface.sendSurfaceKey
@@ -13,23 +13,22 @@ internal fun queryClick(
     command: Boolean = false,
     shift: Boolean = false
 ) {
-    val index =
-        if (direction == LayoutDirection.Rtl)
-            2L - column
-        else
-            column
+    val index = if (direction == LayoutDirection.Rtl) 2L - column else column
     @Unsafe
     {
-        window.acquireNativeWindow().use {
-            lease -> @Unsafe
-            {
-                when (lease.handle) {
-                    case AppKit(_, val view) -> assertTrue(
-                        click(view, index.toDouble() * 120.0 + 60.0, 16.0, command, shift)
-                    )
+        window
+            .acquireNativeWindow()
+            .use { lease ->
+                @Unsafe
+                {
+                    when (lease.handle) {
+                        case AppKit(_, val view) ->
+                            assertTrue(
+                                click(view, index.toDouble() * 120.0 + 60.0, 16.0, command, shift)
+                            )
+                    }
                 }
             }
-        }
     }
 }
 

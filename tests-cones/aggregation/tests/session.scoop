@@ -1,4 +1,4 @@
-package scoop.grid.tests.aggregation
+package scoop.tests.grid.aggregation
 
 import scoop.grid.*
 import scoop.platform.time.MonotonicTimeSource
@@ -19,9 +19,8 @@ private class GridAggregationWindowTest {
         val probe = AggregationProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -39,9 +38,8 @@ private class GridAggregationWindowTest {
         val probe = AggregationProbe(true)
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -60,25 +58,22 @@ private fun reportAggregationFailure(error: Throwable) {
     if (error is ResourceUseException) {
         reportAggregationFailure(error.primaryFailure)
         reportAggregationFailure(error.cleanupFailure)
-    } else
-        if (error is AssertionFailure) {
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        } else
-            if (error is Exception) {
-                error.printStackTrace()
-            }
+    } else if (error is AssertionFailure) {
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    } else if (error is Exception) {
+        error.printStackTrace()
+    }
 }
 
-internal fun aggregateRows(values: Array<Long>): TableRows<Long> =
-    TableRows(
-        Array<TableRecord<Long>>(values.size) {
-            index -> TableRecord(ViewKey.Number(index), values[index])
-        }
-    )
+internal fun aggregateRows(values: Array<Long>): TableRows<Long> = TableRows(
+    Array<TableRecord<Long>>(values.size) { index ->
+        TableRecord(ViewKey.Number(index), values[index])
+    }
+)
 
-internal class AggregationProbe(val logical: Boolean = false): Closeable {
+internal class AggregationProbe(val logical: Boolean = false) : Closeable {
     val handle = DataGridHandle()
     val enabled = state(true)
     val localized = state(false)
@@ -87,30 +82,23 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
     var pending: GridCommit<Long>? = None
     var submissions = 0
     var changes = 0
-    val model =
-        DataGridState(
-            aggregateRows([4L, 1L, 3L, 2L]),
-            columns(),
-            GridQuery(
-                pagination = GridPagination.Page(0L, 2L),
-                aggregations =
-                    if (logical)
-                        [GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum"))]
-                    else
-                        [],
-                totals =
-                    if (logical)
-                        GridTotals(GridTotalPlacement.After, "Grand total")
-                    else
-                        GridTotals()
-            ),
-            Some { _ -> changes += 1 },
-            rowSelection =
-                if (logical)
-                    GridRowSelectionMode.Multiple
-                else
-                    GridRowSelectionMode.Disabled
-        )
+    val model = DataGridState(
+        aggregateRows([4L, 1L, 3L, 2L]),
+        columns(),
+        GridQuery(
+            pagination = GridPagination.Page(0L, 2L),
+            aggregations = if (logical)
+                [GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum"))]
+            else
+                [],
+            totals = if (logical)
+                GridTotals(GridTotalPlacement.After, "Grand total")
+            else
+                GridTotals()
+        ),
+        Some { _ -> changes += 1 },
+        rowSelection = if (logical) GridRowSelectionMode.Multiple else GridRowSelectionMode.Disabled
+    )
     val address = GridCellAddress(ViewKey.Number(1L), GridColumnId("amount"))
     var totals: GridAggregations? = None
     var selector: NativeNode? = None
@@ -124,8 +112,10 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
     var totalCell: NativeNode? = None
     var totalRow: NativeNode? = None
     var retiredTotal: NativeNode? = None
-    val totalAddress =
-        GridCellAddress(GridRowKey.Total(GridTotalKey.AllFiltered), GridColumnId("amount"))
+    val totalAddress = GridCellAddress(
+        GridRowKey.Total(GridTotalKey.AllFiltered),
+        GridColumnId("amount")
+    )
     var frame: ComponentScope? = None
     var active: ActiveApplication? = None
     var window: Window? = None
@@ -137,8 +127,8 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
     var retry = false
     var finished = false
     val focused: Boolean get() = options?.focus?.hasFocus ?: false
-    val diagnostic: String get() =
-        f"aggregation phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${
+    val diagnostic: String
+        get() = f"aggregation phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${
             focused
         }, pending=${handle.isSubmitting}, changes=${changes}, error=${handle.editError ?: "none"}"
     private val retained = ArrayList<NativeNode>()
@@ -153,38 +143,29 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
                 { value -> value },
                 gridLongValues(),
                 TableColumnSize(GridTrack.Fixed(180.0)),
-                edit =
-                    Some(
-                        gridEdit<Long, Long>(
-                            {
-                                value ->
-                                val editor = gridLongEditor(value)
-                                probe.editor = Some(editor)
-                                AggregationEditor(editor, probe)
-                            },
-                            {
-                                _, completion ->
-                                probe.submissions += 1;
-                                probe.pending = Some(completion)
-                            }
-                        )
-                    ),
-                aggregations =
-                    [
-                        gridCountAggregation<Long>(),
-                        gridSumLongAggregation(),
-                        gridAverageLongAggregation()
-                    ]
+                edit = Some(
+                    gridEdit<Long, Long>(
+                        { value ->
+                            val editor = gridLongEditor(value)
+                            probe.editor = Some(editor)
+                            AggregationEditor(editor, probe)
+                        },
+                        { _, completion ->
+                            probe.submissions += 1;
+                            probe.pending = Some(completion)
+                        }
+                    )
+                ),
+                aggregations = [
+                    gridCountAggregation<Long>(),
+                    gridSumLongAggregation(),
+                    gridAverageLongAggregation()
+                ]
             ),
             gridColumn<Long, String>(
                 GridColumnId("category"),
                 "Category",
-                {
-                    value -> if (value > 2L)
-                        "keep"
-                    else
-                        "drop"
-                },
+                { value -> if (value > 2L) "keep" else "drop" },
                 gridTextValues()
             )
         ]
@@ -194,8 +175,8 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
             case Resumed -> {
                 active = Some(application)
                 application.setControlFlow(ControlFlow.WaitUntil(timeout))
-                val native =
-                    application.createWindow(
+                val native = application
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid aggregation"
                             size = LogicalSize(960.0, 720.0)
@@ -205,25 +186,26 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
                 ui = host.attach(native, { scope -> AggregationScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> root =
-                                    Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) ->
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(application.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(application.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
             case NewEvents(StartCause.Deadline) -> fail(Some(diagnostic))
             else -> {}
@@ -233,12 +215,13 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
         retained.add(node)
         return node
     }
-    fun named(id: String): NativeNode =
-        keep(root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}")))
+    fun named(id: String): NativeNode = keep(
+        root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}"))
+    )
     fun findMenu(node: NativeNode, title: String): NativeNode? {
         if (node.flag(0) && node.text(2, Some("AXMenuItem")) && node.text(0, Some(title)))
             return Some(node)
-        for (index in 0L ..< node.count) {
+        for (index in 0L..<node.count) {
             val found = findMenu(keep(node.child(index)), title)
             when (found) {
                 case Some(_) -> return found
@@ -267,7 +250,7 @@ internal class AggregationProbe(val logical: Boolean = false): Closeable {
 private class AggregationEditor(
     private val editor: GridTextEditor<Long>,
     private val probe: AggregationProbe
-): GridEditor<Long> {
+) : GridEditor<Long> {
     public override val composing: Boolean get() = editor.composing
     public override fun candidate(): GridCandidate<Long> = editor.candidate()
     public override fun importText(text: String): String? = editor.importText(text)

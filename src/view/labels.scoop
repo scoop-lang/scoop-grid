@@ -22,11 +22,10 @@ public class GridLabels public constructor(
     public val unloaded: String = "尚未加载",
     public val loading: String = "正在加载…",
     public val retry: String = "重试加载",
-    public val externalStatus: (GridExternalAvailability) -> String =
-        {
-            value -> when (value.recordTotal) {
-                case Some(val total) -> f"已加载 ${value.loadedRows} 条，共 ${total} 条"
-                case None -> f"已加载 ${value.loadedRows} 条，总数未知"
-            }
+    public val externalStatus: (GridExternalAvailability) -> String = { value ->
+        when (value.recordTotal) {
+            case Some(val total) -> f"已加载 ${value.loadedRows} 条，共 ${total} 条"
+            case None -> f"已加载 ${value.loadedRows} 条，总数未知"
         }
+    }
 )

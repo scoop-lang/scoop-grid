@@ -1,7 +1,7 @@
 schema = 1
 
 [cone]
-group = "scoop.grid.examples"
+group = "scoop.examples"
 name = "demo"
 version = "0.1.0"
 kind = "executable"
@@ -43,5 +43,5 @@ when = { os = ["windows", "linux"] }
 [[test.sources]]
 path = "tests"
 
-[bundle]
+[tool.bundle]
 config = "Bundle.toml"

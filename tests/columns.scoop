@@ -13,20 +13,18 @@ private class GridColumnStateTest {
     @Test
     fun `complete column updates are atomic and preserve queries and source data`() {
         val calls = ColumnReads()
-        val columns =
-            Array<GridColumn<Long>>(3L) {
-                index -> gridColumn<Long, Long>(
-                    GridColumnId(f"c${index}"),
-                    f"Column ${index}",
-                    {
-                        value ->
-                        calls.count += 1;
-                        value
-                    },
-                    gridLongValues(),
-                    TableColumnSize(GridTrack.Fixed(100.0), 50.0, Some(200.0))
-                )
-            }
+        val columns = Array<GridColumn<Long>>(3L) { index ->
+            gridColumn<Long, Long>(
+                GridColumnId(f"c${index}"),
+                f"Column ${index}",
+                { value ->
+                    calls.count += 1;
+                    value
+                },
+                gridLongValues(),
+                TableColumnSize(GridTrack.Fixed(100.0), 50.0, Some(200.0))
+            )
+        }
         val model = DataGridState(TableRows([TableRecord(ViewKey.Number(0L), 1L)]), columns)
         val result = model.result
         val before = model.columnState
@@ -39,23 +37,26 @@ private class GridColumnStateTest {
             model.setColumnStates([before[0L], before[1L], before[1L]])
         }
         assertFailsWith<IllegalArgumentException> {
-            model.setColumnStates(
-                [before[0L], before[1L], GridColumnState(GridColumnId("unknown"))]
-            )
+            model
+                .setColumnStates(
+                    [before[0L], before[1L], GridColumnState(GridColumnId("unknown"))]
+                )
         }
         assertFailsWith<IllegalArgumentException> {
-            model.setColumnStates(
-                [before[0L], before[1L], GridColumnState(columns[2L].id, width = Some(-1.0))]
-            )
+            model
+                .setColumnStates(
+                    [before[0L], before[1L], GridColumnState(columns[2L].id, width = Some(-1.0))]
+                )
         }
         assertTrue(before === model.columnState)
-        model.setColumnStates(
-            [
-                GridColumnState(columns[2L].id, false, Some(300.0), GridPin.End),
-                GridColumnState(columns[0L].id, true, Some(2.0), GridPin.Start),
-                before[1L]
-            ]
-        )
+        model
+            .setColumnStates(
+                [
+                    GridColumnState(columns[2L].id, false, Some(300.0), GridPin.End),
+                    GridColumnState(columns[0L].id, true, Some(2.0), GridPin.Start),
+                    before[1L]
+                ]
+            )
         assertEquals(Some(200.0), model.columnState[0L].width)
         assertEquals(Some(50.0), model.columnState[1L].width)
         assertFalse(model.columnState[0L].visible)
@@ -74,11 +75,10 @@ private class GridColumnStateTest {
 
     @Test
     fun `fit reuses bounded proportional tracks and permits constrained overflow or gaps`() {
-        val sizes =
-            [
-                TableColumnSize(minimum = 50.0, maximum = Some(100.0)),
-                TableColumnSize(minimum = 50.0, maximum = Some(300.0))
-            ]
+        val sizes = [
+            TableColumnSize(minimum = 50.0, maximum = Some(100.0)),
+            TableColumnSize(minimum = 50.0, maximum = Some(300.0))
+        ]
         val fit = gridFitColumnWidths(sizes, [100.0, 100.0], 300.0)
         assertEquals(100.0, fit[0L])
         assertEquals(200.0, fit[1L])
@@ -117,11 +117,10 @@ private class GridColumnStateTest {
     fun `resize cancellation restores only its own column snapshot and preserves new data`() {
         val id = GridColumnId("amount")
         val other = GridColumnId("other")
-        val columns =
-            [
-                gridColumn<Long, Long>(id, "Amount", { row -> row }, gridLongValues()),
-                gridColumn<Long, Long>(other, "Other", { row -> row }, gridLongValues())
-            ]
+        val columns = [
+            gridColumn<Long, Long>(id, "Amount", { row -> row }, gridLongValues()),
+            gridColumn<Long, Long>(other, "Other", { row -> row }, gridLongValues())
+        ]
         val model = DataGridState(TableRows([TableRecord(ViewKey.Number(0L), 1L)]), columns)
         val gesture = GridColumnGesture(model, model.columns, model.columnState, id)
         model.setColumnState(GridColumnState(id, width = Some(150.0)))
@@ -149,9 +148,13 @@ private class GridColumnStateTest {
         val definitions = GridColumnGesture(model, model.columns, model.columnState, id)
         model.setColumnState(GridColumnState(id, width = Some(170.0)))
         definitions.expected = model.columnState
-        model.replaceColumns(
-            [gridColumn<Long, Long>(id, "Renamed", { row -> row }, gridLongValues()), columns[1L]]
-        )
+        model
+            .replaceColumns(
+                [
+                    gridColumn<Long, Long>(id, "Renamed", { row -> row }, gridLongValues()),
+                    columns[1L]
+                ]
+            )
         val replaced = model.columnState
         definitions.restore()
         assertTrue(replaced === model.columnState)

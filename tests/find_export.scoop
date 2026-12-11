@@ -4,18 +4,14 @@ import scoop.test.*
 import scoop.ui.*
 import scoop.ui.component.*
 
-private class OperationRows(public override val count: Long): TableSource<Long> {
+private class OperationRows(public override val count: Long) : TableSource<Long> {
     var reads = 0L
     var onRead: (() -> Unit)? = None
     public override fun keyAt(index: Long): ViewKey = ViewKey.Number(index)
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val at) -> if (at >= 0L && at < count)
-                Some(at)
-            else
-                None
-            else -> None
-        }
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val at) -> if (at >= 0L && at < count) Some(at) else None
+        else -> None
+    }
     public override fun rowAt(index: Long): Long {
         reads += 1L
         val action = onRead
@@ -25,45 +21,49 @@ private class OperationRows(public override val count: Long): TableSource<Long> 
     }
 }
 
-private fun operationAddress(row: Long, column: String = "id"): GridCellAddress =
-    GridCellAddress(ViewKey.Number(row), GridColumnId(column))
+private fun operationAddress(row: Long, column: String = "id"): GridCellAddress = GridCellAddress(
+    ViewKey.Number(row),
+    GridColumnId(column)
+)
 
-private fun operationColumns(): Array<GridColumn<Long>> =
-    [
-        gridColumn<Long, Long>(
-            GridColumnId("id"),
-            "ID",
-            { row -> row },
-            gridLongValues(),
-            cell = Some { _ -> throw IllegalStateException(Some("operation built a view")) }
-        ),
-        gridColumn<Long, String>(
-            GridColumnId("text"),
-            "Text",
-            { row -> f"记录 AbC ${row}" },
-            gridTextValues()
-        ),
-        gridActionColumn<Long>(
-            GridColumnId("action"),
-            "Action",
-            { _ -> throw IllegalStateException(Some("operation built an action view")) }
-        ),
-        gridColumn<Long, String>(
-            GridColumnId("private"),
-            "Private",
-            { _ -> "secret" },
-            gridTextValues(),
-            exportable = false
-        )
-    ]
+private fun operationColumns(): Array<GridColumn<Long>> = [
+    gridColumn<Long, Long>(
+        GridColumnId("id"),
+        "ID",
+        { row -> row },
+        gridLongValues(),
+        cell = Some { _ -> throw IllegalStateException(Some("operation built a view")) }
+    ),
+    gridColumn<Long, String>(
+        GridColumnId("text"),
+        "Text",
+        { row -> f"记录 AbC ${row}" },
+        gridTextValues()
+    ),
+    gridActionColumn<Long>(
+        GridColumnId("action"),
+        "Action",
+        { _ -> throw IllegalStateException(Some("operation built an action view")) }
+    ),
+    gridColumn<Long, String>(
+        GridColumnId("private"),
+        "Private",
+        { _ -> "secret" },
+        gridTextValues(),
+        exportable = false
+    )
+]
 
 @Test
 private class GridFindExportTest {
     @Test
     fun `find moves in logical order wraps once and keeps query selection and range unchanged`() {
         val rows = OperationRows(3L)
-        val model =
-            DataGridState(rows, operationColumns(), rowSelection = GridRowSelectionMode.Multiple)
+        val model = DataGridState(
+            rows,
+            operationColumns(),
+            rowSelection = GridRowSelectionMode.Multiple
+        )
         model.setRowSelected(ViewKey.Number(2L), true)
         val range = Some(GridCellRange(operationAddress(0L), operationAddress(1L, "text")))
         assertTrue(model.setCellRange(range))
@@ -95,13 +95,12 @@ private class GridFindExportTest {
 
     @Test
     fun `find uses the current page fixed identities visible columns and valid fallback boundaries`() {
-        val model =
-            DataGridState(
-                OperationRows(6L),
-                operationColumns(),
-                query = GridQuery(pagination = GridPagination.Page(1L, 2L)),
-                pinnedRows = GridPinnedRows([ViewKey.Number(0L)], [ViewKey.Number(5L)])
-            )
+        val model = DataGridState(
+            OperationRows(6L),
+            operationColumns(),
+            query = GridQuery(pagination = GridPagination.Page(1L, 2L)),
+            pinnedRows = GridPinnedRows([ViewKey.Number(0L)], [ViewKey.Number(5L)])
+        )
         assertEquals(Some(GridFindMatch(operationAddress(0L), false)), model.findCell("0"))
         assertEquals(None, model.findCell("记录 AbC 1"))
         assertEquals(
@@ -166,18 +165,16 @@ private class GridFindExportTest {
 
     @Test
     fun `export distinguishes presented pages all filtered data selected records and fixed rows`() {
-        val model =
-            DataGridState(
-                OperationRows(5L),
-                operationColumns(),
-                query =
-                    GridQuery(
-                        [GridSort(GridColumnId("id"), GridSortDirection.Descending)],
-                        pagination = GridPagination.Page(0L, 2L)
-                    ),
-                pinnedRows = GridPinnedRows([ViewKey.Number(1L)], [ViewKey.Number(4L)]),
-                rowSelection = GridRowSelectionMode.Multiple
-            )
+        val model = DataGridState(
+            OperationRows(5L),
+            operationColumns(),
+            query = GridQuery(
+                [GridSort(GridColumnId("id"), GridSortDirection.Descending)],
+                pagination = GridPagination.Page(0L, 2L)
+            ),
+            pinnedRows = GridPinnedRows([ViewKey.Number(1L)], [ViewKey.Number(4L)]),
+            rowSelection = GridRowSelectionMode.Multiple
+        )
         val columns = Some([GridColumnId("id")])
         assertEquals("ID\r\n1\r\n3\r\n4\r\n", model.exportCsv(GridCsvOptions(columns = columns)))
         assertEquals(
@@ -190,47 +187,51 @@ private class GridFindExportTest {
         )
         assertEquals(
             "3\r\n2\r\n0\r\n",
-            model.exportCsv(
-                GridCsvOptions(
-                    GridExportScope.AllFiltered,
-                    includeHeaders = false,
-                    includePinnedRows = false,
-                    columns = columns
+            model
+                .exportCsv(
+                    GridCsvOptions(
+                        GridExportScope.AllFiltered,
+                        includeHeaders = false,
+                        includePinnedRows = false,
+                        columns = columns
+                    )
                 )
-            )
         )
         model.setSelectedRows([ViewKey.Number(4L), ViewKey.Number(0L), ViewKey.Number(2L)])
-        model.setQuery(
-            GridQuery(
-                filter =
-                    GridFilter.Column(
-                        GridColumnId("id"),
-                        GridCondition.In([GridLiteral.Integer(2L), GridLiteral.Integer(4L)])
-                    )
+        model
+            .setQuery(
+                GridQuery(
+                    filter = GridFilter
+                        .Column(
+                            GridColumnId("id"),
+                            GridCondition.In([GridLiteral.Integer(2L), GridLiteral.Integer(4L)])
+                        )
+                )
             )
-        )
         assertEquals(
             "ID\r\n4\r\n0\r\n2\r\n",
             model.exportCsv(GridCsvOptions(GridExportScope.SelectedRows, columns = columns))
         )
         assertEquals(
             "ID\r\n0\r\n2\r\n",
-            model.exportCsv(
-                GridCsvOptions(
-                    GridExportScope.SelectedRows,
-                    includePinnedRows = false,
-                    columns = columns
+            model
+                .exportCsv(
+                    GridCsvOptions(
+                        GridExportScope.SelectedRows,
+                        includePinnedRows = false,
+                        columns = columns
+                    )
                 )
-            )
         )
     }
 
     @Test
     fun `export honors logical and explicit column order visibility and exportability`() {
         val model = DataGridState(OperationRows(1L), operationColumns())
-        model.setColumnState(
-            GridColumnState(GridColumnId("text"), visible = false, pin = GridPin.Start)
-        )
+        model
+            .setColumnState(
+                GridColumnState(GridColumnId("text"), visible = false, pin = GridPin.Start)
+            )
         assertEquals("ID\r\n0\r\n", model.exportCsv())
         assertEquals(
             "Text,ID\r\n记录 AbC 0,0\r\n",
@@ -238,11 +239,11 @@ private class GridFindExportTest {
         )
         assertEquals(
             "ID,Text\r\n0,记录 AbC 0\r\n",
-            model.exportCsv(
-                GridCsvOptions(
-                    includeHiddenColumns = true,
-                    columns =
-                        Some(
+            model
+                .exportCsv(
+                    GridCsvOptions(
+                        includeHiddenColumns = true,
+                        columns = Some(
                             [
                                 GridColumnId("action"),
                                 GridColumnId("id"),
@@ -250,13 +251,14 @@ private class GridFindExportTest {
                                 GridColumnId("text")
                             ]
                         )
+                    )
                 )
-            )
         )
         assertFailsWith<IllegalArgumentException> {
-            model.exportCsv(
-                GridCsvOptions(columns = Some([GridColumnId("id"), GridColumnId("id")]))
-            )
+            model
+                .exportCsv(
+                    GridCsvOptions(columns = Some([GridColumnId("id"), GridColumnId("id")]))
+                )
         }
         assertFailsWith<IllegalArgumentException> {
             model.exportCsv(GridCsvOptions(columns = Some([GridColumnId("gone")])))
@@ -269,14 +271,21 @@ private class GridFindExportTest {
     @Test
     fun `selected export reads only selected keys from a huge source and empty output keeps its contract`() {
         val rows = OperationRows(100000000L)
-        val model =
-            DataGridState(rows, operationColumns(), rowSelection = GridRowSelectionMode.Multiple)
+        val model = DataGridState(
+            rows,
+            operationColumns(),
+            rowSelection = GridRowSelectionMode.Multiple
+        )
         model.setSelectedRows([ViewKey.Number(90000000L), ViewKey.Number(2L)])
         assertEquals(
             "ID\r\n90000000\r\n2\r\n",
-            model.exportCsv(
-                GridCsvOptions(GridExportScope.SelectedRows, columns = Some([GridColumnId("id")]))
-            )
+            model
+                .exportCsv(
+                    GridCsvOptions(
+                        GridExportScope.SelectedRows,
+                        columns = Some([GridColumnId("id")])
+                    )
+                )
         )
         assertEquals(2L, rows.reads)
         model.clearRowSelection()

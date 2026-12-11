@@ -31,19 +31,16 @@ internal class GridSpanColumns(val states: Array<GridColumnState>) {
         for (pin in [GridPin.Start, GridPin.None, GridPin.End]) {
             var position = 0L
             for (state in states) {
-                if (state.pin != pin)
-                    continue
-                lookup.put(
-                    state.id,
-                    GridSpanColumn(
-                        if (state.visible)
-                            Some(visibleCount)
-                        else
-                            None,
-                        position,
-                        pin
+                if (state.pin != pin) continue
+                lookup
+                    .put(
+                        state.id,
+                        GridSpanColumn(
+                            if (state.visible) Some(visibleCount) else None,
+                            position,
+                            pin
+                        )
                     )
-                )
                 position += 1L
                 if (state.visible) {
                     ordered.add(state.id)
@@ -73,16 +70,15 @@ internal class GridSpanColumns(val states: Array<GridColumnState>) {
     private fun resolveOne(definition: GridColumnSpan): GridCellSpan? {
         val first = lookup[definition.columns[0L]] ?: return None
         val index = first.index ?: return None
-        for (offset in 1L ..< definition.columns.size) {
+        for (offset in 1L..<definition.columns.size) {
             val member = lookup[definition.columns[offset]] ?: return None
-            if (
-                member.pin !=
-                    first.pin ||
-                    member.index !=
-                    Some(index + offset) ||
-                    member.position !=
-                    first.position +
-                    offset
+            if (member.pin !=
+                first.pin ||
+                member.index !=
+                Some(index + offset) ||
+                member.position !=
+                first.position +
+                offset
             )
                 return None
         }
@@ -107,28 +103,21 @@ internal class GridRowSpans(val columns: Long, private val ranges: Array<GridCel
         var high = ranges.size
         while (low < high) {
             val middle = low + (high - low) / 2L
-            if (ranges[middle].column <= column)
-                low = middle + 1L
-            else
-                high = middle
+            if (ranges[middle].column <= column) low = middle + 1L else high = middle
         }
         return low - 1L
     }
     fun span(column: Long): GridCellSpan {
         val at = preceding(column)
-        if (at >= 0L && column < ranges[at].end)
-            return ranges[at]
+        if (at >= 0L && column < ranges[at].end) return ranges[at]
         return GridCellSpan(column)
     }
     fun itemIndex(column: Long): Long? {
         val at = preceding(column)
-        if (at < 0L)
-            return Some(column)
+        if (at < 0L) return Some(column)
         val range = ranges[at]
-        if (column == range.column)
-            return Some(column - removed[at])
-        if (column < range.end)
-            return None
+        if (column == range.column) return Some(column - removed[at])
+        if (column < range.end) return None
         return Some(column - removed[at + 1L])
     }
     fun anchorItem(column: Long): Long = itemIndex(span(column).column)!!
@@ -142,18 +131,15 @@ internal class GridRowSpans(val columns: Long, private val ranges: Array<GridCel
             else
                 high = middle
         }
-        if (low == 0L)
-            return item
+        if (low == 0L) return item
         val at = low - 1L
-        if (ranges[at].column - removed[at] == item)
-            return ranges[at].column
+        if (ranges[at].column - removed[at] == item) return ranges[at].column
         return item + removed[at + 1L]
     }
     fun contributes(column: Long, selected: HashSet<Long>): Boolean {
         val range = span(column)
-        for (at in range.column ..< range.end)
-            if (selected.contains(at))
-                return true
+        for (at in range.column..<range.end)
+            if (selected.contains(at)) return true
         return false
     }
 }
@@ -161,9 +147,8 @@ internal class GridRowSpans(val columns: Long, private val ranges: Array<GridCel
 internal fun <Row> gridSameColumnSpans(
     left: ((Row) -> Array<GridColumnSpan>)?,
     right: ((Row) -> Array<GridColumnSpan>)?
-): Boolean =
-    when ((left, right)) {
-        case(Some(val first), Some(val second)) -> first === second
-        case(None, None) -> true
-        else -> false
-    }
+): Boolean = when ((left, right)) {
+    case(Some(val first), Some(val second)) -> first === second
+    case(None, None) -> true
+    else -> false
+}

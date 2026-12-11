@@ -15,30 +15,36 @@ private class GridPivotStateTest {
         val id = pivotId(Some(10L), 1L)
         model.setColumnState(GridColumnState(id, false, Some(233.0), GridPin.Start))
         val reads = source.reads.amounts
-        model.setPivot(
-            Some(
-                GridPivot(
-                    [
-                        GridSort(GridColumnId("year"), GridSortDirection.Descending),
-                        GridSort(GridColumnId("quarter"))
-                    ]
+        model
+            .setPivot(
+                Some(
+                    GridPivot(
+                        [
+                            GridSort(GridColumnId("year"), GridSortDirection.Descending),
+                            GridSort(GridColumnId("quarter"))
+                        ]
+                    )
                 )
             )
-        )
         assertEquals(pivotId(Some(10L), 1L), model.columnState[1L].id)
         assertEquals(reads, source.reads.amounts)
         assertEquals(
             GridColumnState(id, false, Some(233.0), GridPin.Start),
             model.columnState[gridColumnStateIndex(model.columnState, id)!!]
         )
-        model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("year"),
-                    GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(10L))
-                )
+        model
+            .setQuery(
+                model
+                    .query
+                    .withFilter(
+                        GridFilter
+                            .Column(
+                                GridColumnId("year"),
+                                GridCondition
+                                    .Compare(GridComparison.Equal, GridLiteral.Integer(10L))
+                            )
+                    )
             )
-        )
         assertEquals(5L, model.columns.size)
         assertEquals(None, gridColumnStateIndex(model.columnState, pivotId(Some(2L), 1L)))
         assertEquals(
@@ -84,10 +90,11 @@ private class GridPivotStateTest {
         val source = PivotSource(pivotRecords())
         val model = DataGridState(source, pivotColumns(source.reads), pivotQuery())
         val columns = model.columnState
-        val saved =
-            GridViewState(
-                columns,
-                model.query.withPivot(
+        val saved = GridViewState(
+            columns,
+            model
+                .query
+                .withPivot(
                     Some(
                         GridPivot(
                             [
@@ -97,7 +104,7 @@ private class GridPivotStateTest {
                         )
                     )
                 )
-            )
+        )
         val report = model.restoreViewState(saved)
         assertEquals(0L, report.issues.size)
         assertTrue(gridArrayEqual(columns, model.columnState))
@@ -118,14 +125,18 @@ private class GridPivotStateTest {
         assertTrue(
             gridSameRowSizing(GridRowSizing.Content([result]), gridResultRowSizing(model, mode))
         )
-        model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("year"),
-                    GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(2L))
-                )
+        model
+            .setQuery(
+                model
+                    .query
+                    .withFilter(
+                        GridFilter
+                            .Column(
+                                GridColumnId("year"),
+                                GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(2L))
+                            )
+                    )
             )
-        )
         assertTrue(gridSameRowSizing(GridRowSizing.Fixed, gridResultRowSizing(model, mode)))
         model.setPivot(None)
         assertTrue(
@@ -158,11 +169,10 @@ private class GridPivotStateTest {
     fun `pivot reentrant update wins and later preparation cannot publish stale columns`() {
         val source = PivotSource(pivotRecords())
         val model = DataGridState(source, pivotColumns(source.reads), pivotQuery())
-        source.reads.action =
-            Some {
-                source.reads.action = None
-                model.setPagination(GridPagination.Page(1L, 1L))
-            }
+        source.reads.action = Some {
+            source.reads.action = None
+            model.setPagination(GridPagination.Page(1L, 1L))
+        }
         assertFailsWith<IllegalStateException> {
             model.setAggregation(GridColumnId("amount"), Some(GridAggregateId("count")))
         }

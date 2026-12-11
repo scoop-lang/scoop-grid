@@ -19,7 +19,7 @@ internal fun <Row> collectGridFilterValues(
 ): GridFilterValues {
     val seen = HashMap<GridLiteral, Long>()
     val values = ArrayList<GridFilterValue>()
-    for (index in 0L ..< source.count) {
+    for (index in 0L..<source.count) {
         val entry = column.filterValue(source.rowAt(index))
         if (!seen.containsKey(entry.key)) {
             seen.put(entry.key, values.size)

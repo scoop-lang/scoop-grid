@@ -54,32 +54,30 @@ public class GridCommit<Row> internal constructor(
 ) {
     private val guard = state(Unit)
     private var resolved = false
-    public val isActive: Boolean get() {
-        guard.value
-        return !resolved && available()
-    }
+    public val isActive: Boolean
+        get() {
+            guard.value
+            return !resolved && available()
+        }
     public fun accept(source: TableSource<Row>): Boolean {
         guard.checkMutation()
-        if (!isActive)
-            return false
+        if (!isActive) return false
         resolved = true
         return accepted(source)
     }
     public fun reject(message: String): Boolean {
         guard.checkMutation()
         gridRequire(message != "", "edit rejection requires a message")
-        if (!isActive)
-            return false
+        if (!isActive) return false
         resolved = true
         return rejected(message)
     }
     /** Installs the application-confirmed record under the original external business key. */
     public fun acceptRow(row: Row): Boolean {
         guard.checkMutation()
-        if (!isActive)
-            return false
-        val accept =
-            acceptedRow ?: throw IllegalStateException(Some("acceptRow requires external results"))
+        if (!isActive) return false
+        val accept = acceptedRow ?:
+            throw IllegalStateException(Some("acceptRow requires external results"))
         resolved = true
         return accept(row)
     }
@@ -119,7 +117,7 @@ public class GridEditSpec<Row, T> internal constructor(
     }
 }
 
-public fun <Row, T: Equals<T>> gridEdit(
+public fun <Row, T : Equals<T>> gridEdit(
     editor: (T) -> GridEditor<T>,
     submit: (GridChange<Row, T>, GridCommit<Row>) -> Unit,
     editable: (Row) -> Boolean = { _ -> true },
@@ -154,30 +152,31 @@ private class TypedGridEdit<Row, T>(
     row: Row,
     private val read: (Row) -> T,
     private val spec: GridEditSpec<Row, T>
-): GridEdit<Row> {
+) : GridEdit<Row> {
     private val original = read(row)
     private val editor = spec.editor(original)
     public override val composing: Boolean get() = editor.composing
     public override val holdsFocus: Boolean get() = editor.holdsFocus
     public override fun importText(text: String): String? = editor.importText(text)
-    public override fun startInput(state: TextEditorState): TextInputStartOptions? =
-        editor.startInput(state)
+    public override fun startInput(state: TextEditorState): TextInputStartOptions? = editor
+        .startInput(state)
     public override fun baselineMatches(row: Row): Boolean = spec.equal(original, read(row))
-    public override fun proposal(row: Row): GridProposal<Row> =
-        when (editor.candidate()) {
-            case Rejected(val message) -> GridProposal.Rejected(message)
-            case Value(val next) -> if (spec.equal(original, next))
+    public override fun proposal(row: Row): GridProposal<Row> = when (editor.candidate()) {
+        case Rejected(val message) -> GridProposal.Rejected(message)
+        case Value(val next) ->
+            if (spec.equal(original, next))
                 GridProposal.Unchanged
             else
                 when (spec.validate(row, next)) {
                     case Some(val message) -> GridProposal.Rejected(message)
+
                     case None -> {
                         val change = GridChange(address, row, original, next)
                         val submit = spec.submit
                         GridProposal.Submit { completion -> submit(change, completion) }
                     }
                 }
-        }
+    }
     public override fun view(options: GridEditorOptions): View = editor.view(options)
     public override fun cancelComposition() {
         editor.cancelComposition()

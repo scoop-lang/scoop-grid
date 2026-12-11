@@ -5,41 +5,37 @@ import scoop.test.*
 import scoop.ui.*
 import scoop.ui.component.*
 
-internal fun <Row> testGridData(row: GridRow<Row>): Row =
-    when (row) {
-        case Data(val value, _) -> value
-        else -> fail(Some("expected a business record"))
-    }
+internal fun <Row> testGridData(row: GridRow<Row>): Row = when (row) {
+    case Data(val value, _) -> value
+    else -> fail(Some("expected a business record"))
+}
 
-private fun logicalRecords(values: Array<Long>): TableRows<Long> =
-    TableRows(
-        Array<TableRecord<Long>>(values.size) { at -> TableRecord(ViewKey.Number(at), values[at]) }
-    )
+private fun logicalRecords(values: Array<Long>): TableRows<Long> = TableRows(
+    Array<TableRecord<Long>>(values.size) { at -> TableRecord(ViewKey.Number(at), values[at]) }
+)
 
 private class LogicalReads {
     var values = 0L
 }
 
-private fun logicalColumns(reads: LogicalReads): Array<GridColumn<Long>> =
-    [
-        gridColumn<Long, Long>(
-            GridColumnId("amount"),
-            "Amount",
-            {
-                value ->
-                reads.values += 1L
-                value
-            },
-            gridLongValues(),
-            aggregations = [gridSumLongAggregation(), gridCountAggregation<Long>()]
-        ),
-        gridColumn<Long, String>(
-            GridColumnId("name"),
-            "Name",
-            { value -> f"r${value}" },
-            gridTextValues()
-        )
-    ]
+private fun logicalColumns(reads: LogicalReads): Array<GridColumn<Long>> = [
+    gridColumn<Long, Long>(
+        GridColumnId("amount"),
+        "Amount",
+        { value ->
+            reads.values += 1L
+            value
+        },
+        gridLongValues(),
+        aggregations = [gridSumLongAggregation(), gridCountAggregation<Long>()]
+    ),
+    gridColumn<Long, String>(
+        GridColumnId("name"),
+        "Name",
+        { value -> f"r${value}" },
+        gridTextValues()
+    )
+]
 
 private fun logicalQuery(placement: GridTotalPlacement = GridTotalPlacement.After): GridQuery =
     GridQuery(
@@ -47,19 +43,15 @@ private fun logicalQuery(placement: GridTotalPlacement = GridTotalPlacement.Afte
         totals = GridTotals(placement, "All records")
     )
 
-private class LogicalHuge(public override val count: Long): TableSource<Long> {
+private class LogicalHuge(public override val count: Long) : TableSource<Long> {
     public override fun keyAt(index: Long): ViewKey {
         assertTrue(index >= 0L && index < count)
         return ViewKey.Number(index)
     }
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val index) -> if (index >= 0L && index < count)
-                Some(index)
-            else
-                None
-            else -> None
-        }
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val index) -> if (index >= 0L && index < count) Some(index) else None
+        else -> None
+    }
     public override fun rowAt(index: Long): Long = fail(Some("metadata read a business record"))
 }
 
@@ -67,20 +59,20 @@ private class LogicalHuge(public override val count: Long): TableSource<Long> {
 private class GridLogicalRowsTest {
     @Test
     fun `business text identities cannot collide with totals or each other`() {
-        val keys: Array<ViewKey> =
-            [
-                ViewKey.Text("t:all"),
-                ViewKey.Text("dt:all"),
-                ViewKey.Text(""),
-                ViewKey.Text("d:😀\n"),
-                ViewKey.Number(0L)
-            ]
-        val rows =
-            TableRows(Array<TableRecord<Long>>(keys.size) { at -> TableRecord(keys[at], at) })
+        val keys: Array<ViewKey> = [
+            ViewKey.Text("t:all"),
+            ViewKey.Text("dt:all"),
+            ViewKey.Text(""),
+            ViewKey.Text("d:😀\n"),
+            ViewKey.Number(0L)
+        ]
+        val rows = TableRows(
+            Array<TableRecord<Long>>(keys.size) { at -> TableRecord(keys[at], at) }
+        )
         val model = DataGridState(rows, logicalColumns(LogicalReads()), logicalQuery())
         val result = model.result.rows
         assertEquals(6L, result.count)
-        for (at in 0L ..< keys.size) {
+        for (at in 0L..<keys.size) {
             val key = GridRowKey.Data(keys[at])
             assertEquals(key, result.rowKeyAt(at))
             assertEquals(Some(at), result.indexOfKey(key))
@@ -90,7 +82,7 @@ private class GridLogicalRowsTest {
                 GridCellAddress(key, GridColumnId("amount")),
                 GridCellAddress(keys[at], GridColumnId("amount"))
             )
-            for (other in at + 1L ..< result.count)
+            for (other in at + 1L..<result.count)
                 assertTrue(result.keyAt(at) != result.keyAt(other))
         }
         assertEquals(GridRowKey.Total(GridTotalKey.AllFiltered), result.rowKeyAt(5L))
@@ -101,12 +93,11 @@ private class GridLogicalRowsTest {
     @Test
     fun `total placement preserves pages and reuses the entire filtered aggregate`() {
         val reads = LogicalReads()
-        val model =
-            DataGridState(
-                logicalRecords([1L, 2L, 3L, 4L]),
-                logicalColumns(reads),
-                logicalQuery().withPagination(GridPagination.Page(1L, 2L))
-            )
+        val model = DataGridState(
+            logicalRecords([1L, 2L, 3L, 4L]),
+            logicalColumns(reads),
+            logicalQuery().withPagination(GridPagination.Page(1L, 2L))
+        )
         val aggregates = model.result.aggregates
         val before = reads.values
         assertEquals(2L, model.result.pageCount)
@@ -134,13 +125,12 @@ private class GridLogicalRowsTest {
 
     @Test
     fun `pinned records and selection leave the total as a distinct readonly result`() {
-        val model =
-            DataGridState(
-                logicalRecords([1L, 2L, 3L, 4L]),
-                logicalColumns(LogicalReads()),
-                logicalQuery().withPagination(GridPagination.Page(0L, 2L)),
-                rowSelection = GridRowSelectionMode.Multiple
-            )
+        val model = DataGridState(
+            logicalRecords([1L, 2L, 3L, 4L]),
+            logicalColumns(LogicalReads()),
+            logicalQuery().withPagination(GridPagination.Page(0L, 2L)),
+            rowSelection = GridRowSelectionMode.Multiple
+        )
         model.setPinnedRows(GridPinnedRows([ViewKey.Number(0L)], [ViewKey.Number(3L)]))
         val rows = model.result.rows
         assertEquals(4L, rows.count)
@@ -157,14 +147,19 @@ private class GridLogicalRowsTest {
         assertEquals(2L, model.selectedRowKeys.size)
         assertFalse(model.isRowSelected(ViewKey.Number(3L)))
         assertEquals(CheckState.Checked, model.pageRowSelection)
-        model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("amount"),
-                    GridCondition.Compare(GridComparison.Greater, GridLiteral.Integer(2L))
-                )
+        model
+            .setQuery(
+                model
+                    .query
+                    .withFilter(
+                        GridFilter
+                            .Column(
+                                GridColumnId("amount"),
+                                GridCondition
+                                    .Compare(GridComparison.Greater, GridLiteral.Integer(2L))
+                            )
+                    )
             )
-        )
         assertEquals(2L, model.result.totalRows)
         assertEquals(0L, model.result.topCount)
         assertEquals(
@@ -175,12 +170,11 @@ private class GridLogicalRowsTest {
 
     @Test
     fun `copy find statistics and export use logical values with explicit record scope`() {
-        val model =
-            DataGridState(
-                logicalRecords([1L, 2L, 3L]),
-                logicalColumns(LogicalReads()),
-                logicalQuery()
-            )
+        val model = DataGridState(
+            logicalRecords([1L, 2L, 3L]),
+            logicalColumns(LogicalReads()),
+            logicalQuery()
+        )
         val total = GridRowKey.Total(GridTotalKey.AllFiltered)
         val amount = GridColumnId("amount")
         val name = GridColumnId("name")
@@ -235,12 +229,11 @@ private class GridLogicalRowsTest {
 
     @Test
     fun `metadata and totals remain sparse up to the actual long result count limit`() {
-        val model =
-            DataGridState(
-                LogicalHuge(Long.MAX_VALUE - 1L),
-                logicalColumns(LogicalReads()),
-                GridQuery(totals = GridTotals(GridTotalPlacement.After))
-            )
+        val model = DataGridState(
+            LogicalHuge(Long.MAX_VALUE - 1L),
+            logicalColumns(LogicalReads()),
+            GridQuery(totals = GridTotals(GridTotalPlacement.After))
+        )
         val key = GridRowKey.Total(GridTotalKey.AllFiltered)
         assertEquals(Long.MAX_VALUE, model.result.rows.count)
         assertEquals(Some(Long.MAX_VALUE - 1L), model.result.rows.indexOfKey(key))
@@ -259,15 +252,20 @@ private class GridLogicalRowsTest {
 
     @Test
     fun `saved total addresses restore with query settings and retire when hidden`() {
-        val model =
-            DataGridState(logicalRecords([1L, 2L]), logicalColumns(LogicalReads()), logicalQuery())
-        val address =
-            GridCellAddress(GridRowKey.Total(GridTotalKey.AllFiltered), GridColumnId("amount"))
+        val model = DataGridState(
+            logicalRecords([1L, 2L]),
+            logicalColumns(LogicalReads()),
+            logicalQuery()
+        )
+        val address = GridCellAddress(
+            GridRowKey.Total(GridTotalKey.AllFiltered),
+            GridColumnId("amount")
+        )
         assertTrue(model.setCellRange(Some(GridCellRange(address, address))))
         model.setQuery(model.query.withTotals(GridTotals(GridTotalPlacement.After, "Renamed")))
         assertEquals(Some(GridCellRange(address, address)), model.cellRange)
-        val saved =
-            model.saveViewState(Some(GridReadingPosition(address.row, 4.0, 8.0)), Some(address))
+        val saved = model
+            .saveViewState(Some(GridReadingPosition(address.row, 4.0, 8.0)), Some(address))
         model.setQuery(model.query.withTotals(GridTotals()))
         assertEquals(None, model.cellRange)
         assertEquals(None, model.result.rows.indexOfKey(address.row))

@@ -1,4 +1,4 @@
-package scoop.grid.tests.spans
+package scoop.tests.grid.spans
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -6,7 +6,7 @@ import scoop.surface.FrameSubmission
 import scoop.ui.*
 import scoop.ui.component.button
 
-internal class SpanScene(private val probe: SpanProbe, scope: ComponentScope): Component(scope) {
+internal class SpanScene(private val probe: SpanProbe, scope: ComponentScope) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         return direction(
@@ -36,9 +36,10 @@ internal class SpanScene(private val probe: SpanProbe, scope: ComponentScope): C
     }
 }
 
-private class SpanLayout(private val probe: SpanProbe, scope: ComponentScope): Element<Unit>(
-    scope
-) {
+private class SpanLayout(private val probe: SpanProbe, scope: ComponentScope) :
+    Element<Unit>(
+        scope
+    ) {
     init {
         probe.frame = Some(scope)
     }
@@ -53,11 +54,12 @@ private class SpanLayout(private val probe: SpanProbe, scope: ComponentScope): E
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            frame -> when (frame.submission) {
-                case Accepted -> probe.accepted()
-                case Discarded -> probe.frame!!.requestFrame()
+        context
+            .onFrameComplete { frame ->
+                when (frame.submission) {
+                    case Accepted -> probe.accepted()
+                    case Discarded -> probe.frame!!.requestFrame()
+                }
             }
-        }
     }
 }

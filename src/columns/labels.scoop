@@ -33,14 +33,9 @@ public class GridColumnsLabels public constructor(
     public val fitContentName: (String) -> String = { column -> f"${column} 列适应可见内容" },
     public val visibleName: (String) -> String = { column -> f"显示 ${column} 列" },
     public val chooseName: (String) -> String = { column -> f"设置 ${column} 列" },
-    public val sort: (Long, GridSortDirection) -> String =
-        {
-            priority,
-            direction -> if (direction == GridSortDirection.Ascending)
-                f"排序 ${priority}↑"
-            else
-                f"排序 ${priority}↓"
-        },
+    public val sort: (Long, GridSortDirection) -> String = { priority, direction ->
+        if (direction == GridSortDirection.Ascending) f"排序 ${priority}↑" else f"排序 ${priority}↓"
+    },
     public val filtered: String = "筛选中",
     public val decorate: (String, String) -> String = { title, status -> f"${title} · ${status}" },
     public val error: (String) -> String = { message -> message },

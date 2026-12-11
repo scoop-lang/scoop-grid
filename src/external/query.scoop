@@ -7,8 +7,7 @@ internal fun <Row> gridExternalFilter(
     id: GridColumnId
 ): GridExternalFilter? {
     for (filter in source.filters)
-        if (filter.column == id)
-            return Some(filter)
+        if (filter.column == id) return Some(filter)
     return None
 }
 
@@ -17,8 +16,7 @@ internal fun gridAllowsFilter(
     operation: GridFilterOperator
 ): Boolean {
     for (value in values)
-        if (value == operation)
-            return true
+        if (value == operation) return true
     return false
 }
 
@@ -34,29 +32,29 @@ internal fun <Row> gridCheckExternalQuery(
         gridRequire(definition.filterable, "external filter column is not filterable")
         for (operation in filter.operations) {
             val kind = definition.valueKind
-            val allowed =
-                when (operation) {
-                    case Contains -> kind == Some(GridValueKind.Text)
-                    case StartsWith -> kind == Some(GridValueKind.Text)
-                    case EndsWith -> kind == Some(GridValueKind.Text)
-                    case Less -> ordered(kind)
-                    case LessOrEqual -> ordered(kind)
-                    case Greater -> ordered(kind)
-                    case GreaterOrEqual -> ordered(kind)
-                    case Between -> ordered(kind)
-                    case In -> when (filter.values) {
+            val allowed = when (operation) {
+                case Contains -> kind == Some(GridValueKind.Text)
+                case StartsWith -> kind == Some(GridValueKind.Text)
+                case EndsWith -> kind == Some(GridValueKind.Text)
+                case Less -> ordered(kind)
+                case LessOrEqual -> ordered(kind)
+                case Greater -> ordered(kind)
+                case GreaterOrEqual -> ordered(kind)
+                case Between -> ordered(kind)
+                case In ->
+                    when (filter.values) {
                         case Some(_) -> true;
                         case None -> false
                     }
-                    else -> kind != None
-                }
+                else -> kind != None
+            }
             gridRequire(
                 allowed,
                 "external filter operation requires a compatible value kind and complete candidates"
             )
         }
-        for (at in 0L ..< filter.operations.size)
-            for (before in 0L ..< at)
+        for (at in 0L..<filter.operations.size)
+            for (before in 0L..<at)
                 gridRequire(
                     filter.operations[at] != filter.operations[before],
                     "duplicate external filter operation"
@@ -103,6 +101,7 @@ internal fun <Row> gridCheckExternalQuery(
                 "external tree and generated groups require separate modes"
             )
         }
+
         case None -> {}
     }
     when (query.pivot) {
@@ -120,17 +119,17 @@ internal fun <Row> gridCheckExternalQuery(
                 )
             }
         }
+
         case None -> {}
     }
 }
 
-private fun ordered(kind: GridValueKind?): Boolean =
+private fun ordered(kind: GridValueKind?): Boolean = kind ==
+    Some(GridValueKind.Integer) ||
     kind ==
-        Some(GridValueKind.Integer) ||
-        kind ==
-        Some(GridValueKind.Number) ||
-        kind ==
-        Some(GridValueKind.Date)
+    Some(GridValueKind.Number) ||
+    kind ==
+    Some(GridValueKind.Date)
 
 private fun <Row> checkFilter(
     source: GridExternalSource<Row>,
@@ -139,21 +138,23 @@ private fun <Row> checkFilter(
 ) {
     when (filter) {
         case All -> {}
+
         case Column(val id, val condition) -> {
-            val config =
-                gridExternalFilter(source, id) ?:
-                    throw IllegalArgumentException(Some("external filter column is not declared"))
+            val config = gridExternalFilter(source, id) ?:
+                throw IllegalArgumentException(Some("external filter column is not declared"))
             gridRequire(
                 gridAllowsFilter(config.operations, gridFilterOperator(condition)),
                 "external filter operation is not declared"
             )
             columns.get(id).predicate(condition)
         }
+
         case And(val children) -> {
             gridRequire(children.size > 0L, "AND filter requires conditions")
             for (child in children)
                 checkFilter(source, columns, child)
         }
+
         case Or(val children) -> {
             gridRequire(children.size > 0L, "OR filter requires conditions")
             for (child in children)

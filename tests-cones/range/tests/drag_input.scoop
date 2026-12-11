@@ -1,4 +1,4 @@
-package scoop.grid.tests.range
+package scoop.tests.grid.range
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -39,10 +39,7 @@ internal fun RangeProbe.contact(id: Long, phase: Int, x: Double, y: Double, pen:
         sendNativeContact(
             view!!,
             id,
-            if (pen)
-                1
-            else
-                0,
+            if (pen) 1 else 0,
             phase,
             x,
             y
@@ -52,31 +49,24 @@ internal fun RangeProbe.contact(id: Long, phase: Int, x: Double, y: Double, pen:
 }
 
 internal fun RangeProbe.resetDrag(large: Boolean = false, rtl: Boolean = false) {
-    direction.value =
-        if (rtl)
-            LayoutDirection.Rtl
-        else
-            LayoutDirection.Ltr
-    selected.value =
-        if (large)
-            DataGridState(
-                RangeRows(this),
-                rangeColumns(this),
-                pinnedRows = GridPinnedRows([ViewKey.Number(0L)], [ViewKey.Number(99999999L)])
-            )
-        else
-            small()
+    direction.value = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    selected.value = if (large)
+        DataGridState(
+            RangeRows(this),
+            rangeColumns(this),
+            pinnedRows = GridPinnedRows([ViewKey.Number(0L)], [ViewKey.Number(99999999L)])
+        )
+    else
+        small()
     model.setColumnState(GridColumnState(GridColumnId("c0"), pin = GridPin.Start))
     model.setColumnState(GridColumnState(GridColumnId("c79"), pin = GridPin.End))
-    scroll.scrollTo(
-        Point(
-            if (rtl)
-                1000000.0
-            else
-                0.0,
-            0.0
+    scroll
+        .scrollTo(
+            Point(
+                if (rtl) 1000000.0 else 0.0,
+                0.0
+            )
         )
-    )
 }
 
 internal fun RangeProbe.beginDragIdle() {

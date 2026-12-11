@@ -26,26 +26,24 @@ internal fun <Row> gridRestoreColumns(
             issues.add(GridRestoreIssue(part, "列已移除"))
             continue
         }
-        val width =
-            when (entry.width) {
-                case Some(val value) -> {
-                    if (!value.isFinite() || value < 0.0) {
-                        issues.add(GridRestoreIssue(part, "无效宽度，保留当前宽度"))
-                        prior[entry.id]!!.width
-                    } else {
-                        val limited = definition!!.size.constrain(value)
-                        if (value != limited)
-                            issues.add(GridRestoreIssue(part, "宽度已按当前列限制调整"))
-                        Some(limited)
-                    }
+        val width = when (entry.width) {
+            case Some(val value) -> {
+                if (!value.isFinite() || value < 0.0) {
+                    issues.add(GridRestoreIssue(part, "无效宽度，保留当前宽度"))
+                    prior[entry.id]!!.width
+                } else {
+                    val limited = definition!!.size.constrain(value)
+                    if (value != limited) issues.add(GridRestoreIssue(part, "宽度已按当前列限制调整"))
+                    Some(limited)
                 }
-                case None -> None
             }
+
+            case None -> None
+        }
         next.add(GridColumnState(entry.id, entry.visible, width, entry.pin))
     }
     for (entry in current)
-        if (!seen.contains(entry.id))
-            next.add(entry)
+        if (!seen.contains(entry.id)) next.add(entry)
     val ordered = next.toArray()
     when (headers.orderError(ordered)) {
         case Some(val message) -> {
@@ -55,6 +53,7 @@ internal fun <Row> gridRestoreColumns(
                 states.put(entry.id, entry)
             return Array<GridColumnState>(current.size) { index -> states[current[index].id]!! }
         }
+
         case None -> return ordered
     }
 }

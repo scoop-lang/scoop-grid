@@ -7,24 +7,21 @@ import scoop.math.min
 import scoop.ui.*
 
 internal class GridHeaderTarget(val key: GridHeaderKey, val pin: GridPin) {
-    fun viewKey(): ViewKey =
-        when (key) {
-            case Column(val id) -> ViewKey.Text(f"column:${id.encoded}")
-            case Group(val id) -> ViewKey.Text(f"group:${gridHeaderPin(pin)}:${id.value}")
-        }
-    fun automationId(): String =
-        when (key) {
-            case Column(val id) -> f"grid-header-${id.value}"
-            case Group(val id) -> f"grid-group-header-${gridHeaderPin(pin)}-${id.value}"
-        }
+    fun viewKey(): ViewKey = when (key) {
+        case Column(val id) -> ViewKey.Text(f"column:${id.encoded}")
+        case Group(val id) -> ViewKey.Text(f"group:${gridHeaderPin(pin)}:${id.value}")
+    }
+    fun automationId(): String = when (key) {
+        case Column(val id) -> f"grid-header-${id.value}"
+        case Group(val id) -> f"grid-group-header-${gridHeaderPin(pin)}-${id.value}"
+    }
 }
 
-private fun gridHeaderPin(pin: GridPin): String =
-    when (pin) {
-        case None -> "center"
-        case Start -> "start"
-        case End -> "end"
-    }
+private fun gridHeaderPin(pin: GridPin): String = when (pin) {
+    case None -> "center"
+    case Start -> "start"
+    case End -> "end"
+}
 
 internal class GridHeaderItem(
     val target: GridHeaderTarget,
@@ -65,33 +62,29 @@ internal class GridHeadersPlan(
         val groupOrder = ArrayList<ViewKey>()
         val parentKeys = ArrayList<Array<ViewKey>>()
         var levels = 1L
-        for (at in 0L ..< columns.size) {
+        for (at in 0L..<columns.size) {
             val entry = tree.get(GridHeaderKey.Column(columns[at]))
-            val pin =
-                if (at < startCount)
-                    GridPin.Start
-                else
-                    if (at >= endStart)
-                        GridPin.End
-                    else
-                        GridPin.None
-            leaves.add(
-                GridHeaderItem(GridHeaderTarget(entry.key, pin), entry.level, "", at, at + 1L)
-            )
+            val pin = if (at < startCount)
+                GridPin.Start
+            else if (at >= endStart) GridPin.End else GridPin.None
+            leaves
+                .add(
+                    GridHeaderItem(GridHeaderTarget(entry.key, pin), entry.level, "", at, at + 1L)
+                )
             levels = max(levels, entry.level + 1L)
             val keys = ArrayList<ViewKey>()
             for (parent in tree.ancestors(columns[at])) {
                 val target = GridHeaderTarget(parent.key, pin)
                 val key = target.viewKey()
                 val old = groups[key]
-                val first =
-                    when (old) {
-                        case Some(val item) -> item.first
-                        case None -> {
-                            groupOrder.add(key);
-                            at
-                        }
+                val first = when (old) {
+                    case Some(val item) -> item.first
+
+                    case None -> {
+                        groupOrder.add(key);
+                        at
                     }
+                }
                 groups.put(key, GridHeaderItem(target, parent.level, parent.title, first, at + 1L))
                 keys.add(key)
             }
@@ -110,12 +103,11 @@ internal class GridHeadersPlan(
             parentKeys.add(keys.toArray())
         }
         val items = leaves.toArray()
-        for (index in 0L ..< items.size)
+        for (index in 0L..<items.size)
             lookup.put(items[index].target.viewKey(), index)
-        val ancestors =
-            Array<Array<Long>>(items.size) {
-                at -> Array<Long>(parentKeys[at].size) { index -> lookup[parentKeys[at][index]]!! }
-            }
+        val ancestors = Array<Array<Long>>(items.size) { at ->
+            Array<Long>(parentKeys[at].size) { index -> lookup[parentKeys[at][index]]!! }
+        }
         return GridHeaderItems(items, levels, ancestors)
     }
     fun indexOf(key: ViewKey): Long? = lookup[key]
@@ -129,11 +121,10 @@ internal class GridHeadersPlan(
     ): GridHeaderBox {
         val item = items[index]
         val top = min(totalHeight, item.level.toDouble() * rowHeight)
-        val height =
-            when (item.target.key) {
-                case Column(_) -> totalHeight - top
-                case Group(_) -> min(rowHeight, totalHeight - top)
-            }
+        val height = when (item.target.key) {
+            case Column(_) -> totalHeight - top
+            case Group(_) -> min(rowHeight, totalHeight - top)
+        }
         val first = columns.box(item.first, offset, height)
         val last = columns.box(item.end - 1L, offset, height)
         val x = min(first.x, last.x)

@@ -4,25 +4,22 @@ import scoop.test.*
 import scoop.ui.*
 import scoop.ui.component.*
 
-private class PinRows(public override val count: Long): TableSource<Long> {
+private class PinRows(public override val count: Long) : TableSource<Long> {
     var reads = 0L
     public override fun keyAt(index: Long): ViewKey = ViewKey.Number(index)
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val value) -> if (value >= 0L && value < count)
-                Some(value)
-            else
-                None
-            else -> None
-        }
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val value) -> if (value >= 0L && value < count) Some(value) else None
+        else -> None
+    }
     public override fun rowAt(index: Long): Long {
         reads += 1L
         return index
     }
 }
 
-private fun pinKeys(values: Array<Long>): Array<ViewKey> =
-    Array<ViewKey>(values.size) { at -> ViewKey.Number(values[at]) }
+private fun pinKeys(values: Array<Long>): Array<ViewKey> = Array<ViewKey>(values.size) { at ->
+    ViewKey.Number(values[at])
+}
 
 private fun pinModel(source: PinRows, query: GridQuery = GridQuery()): DataGridState<Long> =
     DataGridState(
@@ -33,7 +30,7 @@ private fun pinModel(source: PinRows, query: GridQuery = GridQuery()): DataGridS
 
 private fun expectPinRows(expected: Array<Long>, source: GridRowSource<Long>) {
     assertEquals(expected.size, source.count)
-    for (at in 0L ..< expected.size) {
+    for (at in 0L..<expected.size) {
         val key = ViewKey.Number(expected[at])
         assertEquals(key, source.keyAt(at))
         assertEquals(Some(at), source.indexOfKey(key))
@@ -49,9 +46,10 @@ private class GridPinnedRowsTest {
         val model = pinModel(source)
         val order = model.result.ordered
         val query = model.query
-        model.setPinnedRows(
-            GridPinnedRows(pinKeys([50000000L, 0L, 99999999L]), pinKeys([17L, 19L]))
-        )
+        model
+            .setPinnedRows(
+                GridPinnedRows(pinKeys([50000000L, 0L, 99999999L]), pinKeys([17L, 19L]))
+            )
         assertTrue(order === model.result.ordered)
         assertTrue(source === model.result.pageRows)
         assertTrue(query === model.query)

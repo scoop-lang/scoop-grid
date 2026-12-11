@@ -10,8 +10,8 @@ private class GridTreeStateTest {
     fun `tree expansion survives filters restores current topology and prunes deleted nodes`() {
         val model = treeModel()
         model.setExpandedRows(GridExpandedRows(false, [treeKey(10L), treeKey(12L), treeKey(20L)]))
-        val saved =
-            model.saveViewState(
+        val saved = model
+            .saveViewState(
                 focusedCell = Some(GridCellAddress(ViewKey.Number(13L), GridColumnId("name")))
             )
         model.setQuery(model.query.withFilter(treeOnlyHit()))
@@ -25,18 +25,19 @@ private class GridTreeStateTest {
         assertTrue(model.isExpanded(treeKey(12L)))
         assertEquals(saved.focusedCell, restored.state.focusedCell)
         val records = treeRecords()
-        model.replaceData(
-            TreeSource([records[0L], records[1L], records[2L], records[5L], records[6L]])
-        )
+        model
+            .replaceData(
+                TreeSource([records[0L], records[1L], records[2L], records[5L], records[6L]])
+            )
         assertFalse(model.expandedRows.contains(treeKey(12L)))
         val report = model.restoreViewState(saved)
         var expansion = false
         for (issue in report.issues)
             when (issue.part) {
                 case Expansion(val key) -> {
-                    if (key == treeKey(12L))
-                        expansion = true
+                    if (key == treeKey(12L)) expansion = true
                 }
+
                 else -> {}
             }
         assertTrue(expansion)
@@ -49,12 +50,11 @@ private class GridTreeStateTest {
     fun `tree mode switching is explicit and saved grouping cannot replace parent callbacks`() {
         val source = TreeSource(treeRecords())
         val definition = treeDefinition(source.reads)
-        val model =
-            DataGridState(
-                source,
-                treeColumns(source.reads),
-                treeQuery().withGrouping([GridColumnId("name")])
-            )
+        val model = DataGridState(
+            source,
+            treeColumns(source.reads),
+            treeQuery().withGrouping([GridColumnId("name")])
+        )
         val saved = model.saveViewState()
         val grouped = model.result
         assertFailsWith<IllegalArgumentException> { model.setTreeData(Some(definition)) }
@@ -82,20 +82,17 @@ private class GridTreeStateTest {
     @Test
     fun `tree presentation and selection cache eligibility while column replacement reuses parents`() {
         val source = TreeSource(treeRecords())
-        val model =
-            DataGridState(
-                source,
-                treeColumns(source.reads),
-                treeQuery().withPagination(GridPagination.Page(0L, 1L)),
-                treeData = Some(treeDefinition(source.reads)),
-                rowSelection = GridRowSelectionMode.Multiple,
-                selectable =
-                    Some {
-                        row ->
-                        source.reads.eligible += 1L
-                        (row.amount ?: 0L) >= 5L
-                    }
-            )
+        val model = DataGridState(
+            source,
+            treeColumns(source.reads),
+            treeQuery().withPagination(GridPagination.Page(0L, 1L)),
+            treeData = Some(treeDefinition(source.reads)),
+            rowSelection = GridRowSelectionMode.Multiple,
+            selectable = Some { row ->
+                source.reads.eligible += 1L
+                (row.amount ?: 0L) >= 5L
+            }
+        )
         assertEquals(3L, model.pageSelectableRows)
         assertEquals(4L, source.reads.eligible)
         val page = model.result.pageRows
@@ -109,9 +106,10 @@ private class GridTreeStateTest {
         assertEquals(4L, source.reads.eligible)
         source.reads.forbidden = false
         val parents = source.reads.parents
-        model.replaceColumns(
-            [model.column(GridColumnId("amount")), model.column(GridColumnId("name"))]
-        )
+        model
+            .replaceColumns(
+                [model.column(GridColumnId("amount")), model.column(GridColumnId("name"))]
+            )
         assertEquals(parents, source.reads.parents)
         assertEquals(GridTotalPlacement.After, model.query.treeTotals.placement)
         assertEquals(1L, model.query.aggregations.size)
@@ -121,11 +119,10 @@ private class GridTreeStateTest {
     fun `tree reentrant aggregate updates preserve the newer root page`() {
         val source = TreeSource(treeRecords())
         val model = treeModel(source, treeQuery().withPagination(GridPagination.Page(0L, 1L)))
-        source.reads.action =
-            Some {
-                source.reads.action = None
-                model.setPage(1L)
-            }
+        source.reads.action = Some {
+            source.reads.action = None
+            model.setPage(1L)
+        }
         assertFailsWith<IllegalStateException> {
             model.setAggregation(GridColumnId("amount"), Some(GridAggregateId("count")))
         }

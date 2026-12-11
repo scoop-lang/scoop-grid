@@ -1,4 +1,4 @@
-package scoop.grid.tests.pivot
+package scoop.tests.grid.pivot
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -6,7 +6,7 @@ import scoop.surface.FrameSubmission
 import scoop.test.*
 import scoop.ui.*
 
-internal class PivotScene(private val probe: PivotProbe, scope: ComponentScope): Component(scope) {
+internal class PivotScene(private val probe: PivotProbe, scope: ComponentScope) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         return element(
@@ -21,12 +21,11 @@ internal class PivotScene(private val probe: PivotProbe, scope: ComponentScope):
                     width = Some(760.0)
                     height = 590.0
                     rowHeight = 44.0
-                    rowSizing =
-                        if (probe.phase >= 37)
-                            GridRowSizing.Content([GridColumnId("amount")])
-                        else
-                            GridRowSizing.Explicit {
-                                row ->
+                    rowSizing = if (probe.phase >= 37)
+                        GridRowSizing.Content([GridColumnId("amount")])
+                    else
+                        GridRowSizing
+                            .Explicit { row ->
                                 assertEquals(None, probe.model.pivot)
                                 assertTrue(row.index >= 0L)
                                 44.0
@@ -52,7 +51,7 @@ private class PivotLayoutProps(
 private class PivotLayout(
     private val props: Props<PivotLayoutProps>,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     init {
         props.value.probe.frame = Some(scope)
     }
@@ -70,16 +69,16 @@ private class PivotLayout(
     public override fun scene(context: SceneContext, value: Unit) {
         val input = props.value
         context.children()
-        context.onFrameComplete {
-            frame -> if (
-                frame.submission ==
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission ==
                     FrameSubmission.Accepted &&
                     input.result ===
                     input.probe.model.result &&
                     input.enabled ==
                     input.probe.enabled.value
-            )
-                input.probe.accepted()
-        }
+                )
+                    input.probe.accepted()
+            }
     }
 }

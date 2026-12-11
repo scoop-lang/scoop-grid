@@ -1,4 +1,4 @@
-package scoop.grid.tests.performance
+package scoop.tests.grid.performance
 
 import scoop.grid.*
 import scoop.platform.time.*
@@ -11,44 +11,43 @@ internal fun measureQueries() {
     val year = GridColumnId("year")
     val quarter = GridColumnId("quarter")
     val amount = GridColumnId("amount")
-    val columns =
-        [
-            gridColumn<PerfRow, Long>(
-                region,
-                "Region",
-                { row -> row.index % 16L },
-                gridLongValues(),
-                groupable = true
-            ),
-            gridColumn<PerfRow, Long>(
-                team,
-                "Team",
-                { row -> row.index / 16L % 8L },
-                gridLongValues(),
-                groupable = true
-            ),
-            gridColumn<PerfRow, Long>(
-                year,
-                "Year",
-                { row -> 2024L + row.index / 128L % 10L / 4L },
-                gridLongValues(),
-                pivotable = true
-            ),
-            gridColumn<PerfRow, Long>(
-                quarter,
-                "Quarter",
-                { row -> row.index / 128L % 10L % 4L + 1L },
-                gridLongValues(),
-                pivotable = true
-            ),
-            gridColumn<PerfRow, Long>(
-                amount,
-                "Amount",
-                { row -> row.amount },
-                gridLongValues(),
-                aggregations = [gridSumLongAggregation()]
-            )
-        ]
+    val columns = [
+        gridColumn<PerfRow, Long>(
+            region,
+            "Region",
+            { row -> row.index % 16L },
+            gridLongValues(),
+            groupable = true
+        ),
+        gridColumn<PerfRow, Long>(
+            team,
+            "Team",
+            { row -> row.index / 16L % 8L },
+            gridLongValues(),
+            groupable = true
+        ),
+        gridColumn<PerfRow, Long>(
+            year,
+            "Year",
+            { row -> 2024L + row.index / 128L % 10L / 4L },
+            gridLongValues(),
+            pivotable = true
+        ),
+        gridColumn<PerfRow, Long>(
+            quarter,
+            "Quarter",
+            { row -> row.index / 128L % 10L % 4L + 1L },
+            gridLongValues(),
+            pivotable = true
+        ),
+        gridColumn<PerfRow, Long>(
+            amount,
+            "Amount",
+            { row -> row.amount },
+            gridLongValues(),
+            aggregations = [gridSumLongAggregation()]
+        )
+    ]
     val started = MonotonicTimeSource.now()
     val model = DataGridState(rows, columns, expandedRows = GridExpandedRows(true))
     val constructNs = elapsedNs(started)
@@ -56,12 +55,13 @@ internal fun measureQueries() {
     model.setQuery(GridQuery([GridSort(amount)]))
     val sortNs = elapsedNs(sortStart)
     val groupStart = MonotonicTimeSource.now()
-    model.setQuery(
-        GridQuery(
-            grouping = [region, team],
-            aggregations = [GridAggregationSelection(amount, GridAggregateId("sum"))]
+    model
+        .setQuery(
+            GridQuery(
+                grouping = [region, team],
+                aggregations = [GridAggregationSelection(amount, GridAggregateId("sum"))]
+            )
         )
-    )
     val groupNs = elapsedNs(groupStart)
     val groupRows = model.result.rows.count
     assertEquals(40144L, groupRows)

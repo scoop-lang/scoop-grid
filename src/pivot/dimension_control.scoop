@@ -20,21 +20,16 @@ internal fun <Row> gridPivotDimensionControl(
     val level = gridPivotLevel(pivot, id)
     val levels = ArrayList<Choice<Long>>()
     levels.add(Choice(ViewKey.Number(0L), 0L, labels.none))
-    val count =
-        pivot.dimensions.size +
-            if (level == 0L)
-                1L
-            else
-                0L
-    for (index in 1L .. count)
+    val count = pivot.dimensions.size + if (level == 0L) 1L else 0L
+    for (index in 1L..count)
         levels.add(Choice(ViewKey.Number(index), index, labels.level(index)))
     return column {
         add(
             pivotSelect(
                 binding<Long?>(
                     { Some(gridPivotLevel(model.pivot!!, id)) },
-                    {
-                        value -> when (value) {
+                    { value ->
+                        when (value) {
                             case Some(val next) -> change(gridMovePivot(model.pivot!!, id, next))
                             case None -> {}
                         }
@@ -46,11 +41,10 @@ internal fun <Row> gridPivotDimensionControl(
                 this.enabled = enabled
                 this.fonts = fonts
                 this.theme = theme
-                semantics =
-                    ComponentSemantics(
-                        name = Some(labels.levelName(definition.title)),
-                        automationId = Some(f"grid-pivot-${id.value}-dimension")
-                    )
+                semantics = ComponentSemantics(
+                    name = Some(labels.levelName(definition.title)),
+                    automationId = Some(f"grid-pivot-${id.value}-dimension")
+                )
             }
         )
         if (level > 0L)
@@ -60,19 +54,15 @@ internal fun <Row> gridPivotDimensionControl(
                         {
                             val current = model.pivot!!
                             val at = gridPivotLevel(current, id)
-                            if (at == 0L)
-                                None
-                            else
-                                Some(current.dimensions[at - 1L].direction)
+                            if (at == 0L) None else Some(current.dimensions[at - 1L].direction)
                         },
-                        {
-                            value -> when (value) {
+                        { value ->
+                            when (value) {
                                 case Some(val direction) -> {
                                     val current = model.pivot!!
                                     change(
                                         GridPivot(
-                                            Array<GridSort>(current.dimensions.size) {
-                                                at ->
+                                            Array<GridSort>(current.dimensions.size) { at ->
                                                 val old = current.dimensions[at]
                                                 if (old.column == id)
                                                     GridSort(id, direction)
@@ -83,6 +73,7 @@ internal fun <Row> gridPivotDimensionControl(
                                         )
                                     )
                                 }
+
                                 case None -> {}
                             }
                         }
@@ -96,11 +87,10 @@ internal fun <Row> gridPivotDimensionControl(
                     this.enabled = enabled
                     this.fonts = fonts
                     this.theme = theme
-                    semantics =
-                        ComponentSemantics(
-                            name = Some(labels.directionName(definition.title)),
-                            automationId = Some(f"grid-pivot-${id.value}-direction")
-                        )
+                    semantics = ComponentSemantics(
+                        name = Some(labels.directionName(definition.title)),
+                        automationId = Some(f"grid-pivot-${id.value}-direction")
+                    )
                 }
             )
         spacing = 6.0
@@ -109,9 +99,8 @@ internal fun <Row> gridPivotDimensionControl(
 }
 
 private fun gridPivotLevel(pivot: GridPivot, id: GridColumnId): Long {
-    for (at in 0L ..< pivot.dimensions.size)
-        if (pivot.dimensions[at].column == id)
-            return at + 1L
+    for (at in 0L..<pivot.dimensions.size)
+        if (pivot.dimensions[at].column == id) return at + 1L
     return 0L
 }
 
@@ -119,29 +108,13 @@ private fun gridMovePivot(pivot: GridPivot, id: GridColumnId, level: Long): Grid
     val others = ArrayList<GridSort>()
     var direction = GridSortDirection.Ascending
     for (value in pivot.dimensions)
-        if (value.column == id)
-            direction = value.direction
-        else
-            others.add(value)
-    if (level == 0L)
-        return GridPivot(others.toArray(), pivot.label)
-    val index =
-        if (level > others.size + 1L)
-            others.size
-        else
-            level - 1L
+        if (value.column == id) direction = value.direction else others.add(value)
+    if (level == 0L) return GridPivot(others.toArray(), pivot.label)
+    val index = if (level > others.size + 1L) others.size else level - 1L
     val moved = GridSort(id, direction)
     return GridPivot(
-        Array<GridSort>(others.size + 1L) {
-            at -> if (at == index)
-                moved
-            else
-                others[
-                    if (at < index)
-                        at
-                    else
-                        at - 1L
-                ]
+        Array<GridSort>(others.size + 1L) { at ->
+            if (at == index) moved else others[if (at < index) at else at - 1L]
         },
         pivot.label
     )

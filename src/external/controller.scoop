@@ -11,11 +11,10 @@ private class GridExternalFlight<Row>(val epoch: GridExternalEpoch, val range: G
 internal class GridExternalConsumer(
     private val remove: (GridExternalConsumer) -> Unit,
     val retained: () -> Array<GridRowKey>
-): Closeable {
+) : Closeable {
     var closed = false
     public override fun close() {
-        if (closed)
-            return
+        if (closed) return
         closed = true
         remove(this)
     }
@@ -39,7 +38,7 @@ internal class GridExternalController<Row>(
         return consumer
     }
     private fun detach(consumer: GridExternalConsumer) {
-        for (at in 0L ..< consumers.size)
+        for (at in 0L..<consumers.size)
             if (consumers[at] === consumer) {
                 consumers.removeAt(at)
                 break
@@ -52,7 +51,7 @@ internal class GridExternalController<Row>(
         }
     }
     private fun remove(flight: GridExternalFlight<Row>) {
-        for (at in 0L ..< flights.size)
+        for (at in 0L..<flights.size)
             if (flights[at] === flight) {
                 flights.removeAt(at);
                 return
@@ -62,24 +61,20 @@ internal class GridExternalController<Row>(
         remove(flight)
         flight.request?.cancel()
         val current = read().external ?: return
-        if (current.epoch === flight.epoch)
-            install(current.marking(flight.range))
+        if (current.epoch === flight.epoch) install(current.marking(flight.range))
     }
     private fun owns(flight: GridExternalFlight<Row>): Boolean {
-        if (consumers.size == 0L)
-            return false
+        if (consumers.size == 0L) return false
         val value = read()
         val current = value.external ?: return false
         if (current.epoch !== flight.epoch || !current.open(flight.range.branch, value.expanded))
             return false
         for (active in flights)
-            if (active === flight)
-                return true
+            if (active === flight) return true
         return false
     }
     fun synchronize() {
-        if (consumers.size == 0L)
-            return
+        if (consumers.size == 0L) return
         if (synchronizing) {
             synchronizeAgain = true;
             return
@@ -98,27 +93,24 @@ internal class GridExternalController<Row>(
         val value = read()
         val snapshot = value.external ?: return
         for (flight in flights.toArray())
-            if (
-                flight.epoch !==
-                    snapshot.epoch ||
-                    !snapshot.open(flight.range.branch, value.expanded)
+            if (flight.epoch !==
+                snapshot.epoch ||
+                !snapshot.open(flight.range.branch, value.expanded)
             )
                 cancel(flight)
         val current = read()
         val active = current.external ?: return
-        val changed =
-            when (observed) {
-                case Some(val old) -> old !== active.epoch;
-                case None -> true
-            }
+        val changed = when (observed) {
+            case Some(val old) -> old !== active.epoch;
+            case None -> true
+        }
         if (changed) {
             observed = Some(active.epoch);
             requestedPins = None
         }
         val pinsChanged = !(requestedPins?.same(current.pins) ?: false)
         requestedPins = Some(current.pins)
-        if (!changed && !pinsChanged)
-            return
+        if (!changed && !pinsChanged) return
         when (initialRange(current)) {
             case Some(val range) -> request(range, force = pinsChanged && missingPins(current))
             case None -> {}
@@ -127,26 +119,20 @@ internal class GridExternalController<Row>(
     private fun missingPins(value: GridComputed<Row>): Boolean {
         for (keys in [value.pins.top, value.pins.bottom])
             for (key in keys)
-                if (value.source.indexOfKey(key) == None)
-                    return true
+                if (value.source.indexOfKey(key) == None) return true
         return false
     }
     private fun initialRange(value: GridComputed<Row>): GridExternalRange? {
         val snapshot = value.external ?: return None
         val root = snapshot.data(GridExternalBranch.Root)
-        val(offset, count) =
-            when (value.query.pagination) {
-                case Page(val index, val size) -> (index * size, size)
-                case Disabled -> (0L, snapshot.source.blockSize)
-            }
-        val length =
-            when (root.total) {
-                case Some(val total) -> if (offset >= total)
-                    0L
-                else
-                    min(count, total - offset)
-                case None -> count
-            }
+        val(offset, count) = when (value.query.pagination) {
+            case Page(val index, val size) -> (index * size, size)
+            case Disabled -> (0L, snapshot.source.blockSize)
+        }
+        val length = when (root.total) {
+            case Some(val total) -> if (offset >= total) 0L else min(count, total - offset)
+            case None -> count
+        }
         return if (length == 0L) {
             if (missingPins(value))
                 Some(GridExternalRange(GridExternalBranch.Root, 0L, snapshot.source.blockSize))
@@ -158,63 +144,50 @@ internal class GridExternalController<Row>(
     fun load(position: GridExternalPosition, retry: Boolean = false): Boolean {
         val value = read()
         val snapshot = value.external ?: return false
-        if (consumers.size == 0L || !snapshot.open(position.branch, value.expanded))
-            return false
+        if (consumers.size == 0L || !snapshot.open(position.branch, value.expanded)) return false
         val data = snapshot.data(position.branch)
-        if (position.offset >= data.extent)
-            return false
+        if (position.offset >= data.extent) return false
         val size = snapshot.source.blockSize
-        val offset =
-            if (data.total == None)
-                min(position.offset / size * size, data.tail)
-            else
-                position.offset / size * size
-        val count =
-            when (data.total) {
-                case Some(val total) -> min(size, total - offset)
-                case None -> min(size, Long.MAX_VALUE - offset)
-            }
-        if (count == 0L)
-            return false
+        val offset = if (data.total == None)
+            min(position.offset / size * size, data.tail)
+        else
+            position.offset / size * size
+        val count = when (data.total) {
+            case Some(val total) -> min(size, total - offset)
+            case None -> min(size, Long.MAX_VALUE - offset)
+        }
+        if (count == 0L) return false
         return request(GridExternalRange(position.branch, offset, count), retry)
     }
     fun request(range: GridExternalRange, retry: Boolean = false, force: Boolean = false): Boolean {
         val value = read()
         val snapshot = value.external ?: return false
-        if (consumers.size == 0L || !snapshot.open(range.branch, value.expanded))
-            return false
+        if (consumers.size == 0L || !snapshot.open(range.branch, value.expanded)) return false
         val data = snapshot.data(range.branch)
-        val candidates =
-            if (force)
-                [range]
-            else
-                data.missing(range)
+        val candidates = if (force) [range] else data.missing(range)
         var ranges = candidates
         for (flight in flights)
-            if (flight.epoch === snapshot.epoch)
-                ranges = gridExternalSubtract(ranges, flight.range)
+            if (flight.epoch === snapshot.epoch) ranges = gridExternalSubtract(ranges, flight.range)
         if (!retry)
             for (failure in data.failures)
                 ranges = gridExternalSubtract(ranges, failure.range)
         for (missing in ranges) {
             val current = read().external ?: return false
-            if (current.epoch !== snapshot.epoch)
-                return false
+            if (current.epoch !== snapshot.epoch) return false
             start(current, missing)
         }
         return true
     }
     private fun start(snapshot: GridExternalSnapshot<Row>, range: GridExternalRange) {
         val flight = GridExternalFlight<Row>(snapshot.epoch, range)
-        val request =
-            GridExternalRequest<Row>(
-                snapshot.query,
-                range,
-                read().pins,
-                { owns(flight) },
-                { page -> complete(flight, page) },
-                { message -> fail(flight, message) }
-            )
+        val request = GridExternalRequest<Row>(
+            snapshot.query,
+            range,
+            read().pins,
+            { owns(flight) },
+            { page -> complete(flight, page) },
+            { message -> fail(flight, message) }
+        )
         flight.request = Some(request)
         flights.add(flight)
         install(snapshot.marking(range, loading = true))
@@ -225,27 +198,21 @@ internal class GridExternalController<Row>(
         try {
             request.started(snapshot.source.load(request))
         } catch (error: Exception) {
-            if (owns(flight))
-                request.fail(error.message ?: "外部数据加载失败")
-            else
-                throw error
+            if (owns(flight)) request.fail(error.message ?: "外部数据加载失败") else throw error
         }
     }
     private fun complete(flight: GridExternalFlight<Row>, page: GridExternalPage<Row>): Boolean {
-        if (!owns(flight))
-            return false
+        if (!owns(flight)) return false
         val value = read()
         val current = value.external!!
         val next = current.received(flight.range, page, value.columns)
-        if (!owns(flight) || read() !== value)
-            return false
+        if (!owns(flight) || read() !== value) return false
         remove(flight)
         install(next)
         return true
     }
     private fun fail(flight: GridExternalFlight<Row>, message: String): Boolean {
-        if (!owns(flight))
-            return false
+        if (!owns(flight)) return false
         val snapshot = read().external!!
         remove(flight)
         install(snapshot.marking(flight.range, Some(message)))
@@ -279,8 +246,7 @@ internal class GridExternalController<Row>(
     fun evict(range: GridExternalRange): Boolean {
         val value = read().external ?: return false
         for (flight in flights)
-            if (flight.range.overlaps(range))
-                return false
+            if (flight.range.overlaps(range)) return false
         install(value.evicting(range, retained()))
         return true
     }
@@ -297,9 +263,10 @@ internal fun gridExternalSubtract(
             continue
         }
         if (value.offset < occupied.offset)
-            result.add(
-                GridExternalRange(value.branch, value.offset, occupied.offset - value.offset)
-            )
+            result
+                .add(
+                    GridExternalRange(value.branch, value.offset, occupied.offset - value.offset)
+                )
         if (occupied.end < value.end)
             result.add(GridExternalRange(value.branch, occupied.end, value.end - occupied.end))
     }

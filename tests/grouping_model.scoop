@@ -9,38 +9,36 @@ import scoop.ui.component.*
 private class GridGroupingModelTest {
     @Test
     fun `group metric missing and failed results follow valid values in both directions`() {
-        val source =
-            GroupingSource(
-                [
-                    GroupingRecord(Some(10L), "", Some(Long.MAX_VALUE), "a"),
-                    GroupingRecord(Some(2L), "", None, "b"),
-                    GroupingRecord(Some(10L), "", Some(1L), "c"),
-                    GroupingRecord(Some(0L), "", Some(7L), "d"),
-                    GroupingRecord(Some(20L), "", Some(-3L), "e")
-                ]
-            )
+        val source = GroupingSource(
+            [
+                GroupingRecord(Some(10L), "", Some(Long.MAX_VALUE), "a"),
+                GroupingRecord(Some(2L), "", None, "b"),
+                GroupingRecord(Some(10L), "", Some(1L), "c"),
+                GroupingRecord(Some(0L), "", Some(7L), "d"),
+                GroupingRecord(Some(20L), "", Some(-3L), "e")
+            ]
+        )
         val model = DataGridState(source, groupingColumns(source.reads), groupingQuery(false))
         for (descending in [false, true]) {
-            model.setQuery(
-                model.query.withGroupSorting(
-                    [
-                        GridGroupSort(
-                            GridColumnId("region"),
-                            GridGroupSortBy.Aggregate(GridColumnId("amount")),
-                            if (descending)
-                                GridSortDirection.Descending
-                            else
-                                GridSortDirection.Ascending
+            model
+                .setQuery(
+                    model
+                        .query
+                        .withGroupSorting(
+                            [
+                                GridGroupSort(
+                                    GridColumnId("region"),
+                                    GridGroupSortBy.Aggregate(GridColumnId("amount")),
+                                    if (descending)
+                                        GridSortDirection.Descending
+                                    else
+                                        GridSortDirection.Ascending
+                                )
+                            ]
                         )
-                    ]
                 )
-            )
-            val expected =
-                if (descending)
-                    [0L, 20L, 2L, 10L]
-                else
-                    [20L, 0L, 2L, 10L]
-            for (at in 0L ..< expected.size)
+            val expected = if (descending) [0L, 20L, 2L, 10L] else [20L, 0L, 2L, 10L]
+            for (at in 0L..<expected.size)
                 assertEquals(
                     GridRowKey.Group(groupingPath(Some(expected[at]))),
                     model.result.rows.rowKeyAt(at)
@@ -49,10 +47,12 @@ private class GridGroupingModelTest {
         assertEquals(
             Some(GridAggregateDisplay.Missing),
             groupingInfo(model.result.rows, groupingPath(Some(2L)))
-            .aggregates.total(GridColumnId("amount"))
+                .aggregates
+                .total(GridColumnId("amount"))
         )
-        when (
-            groupingInfo(model.result.rows, groupingPath(Some(10L))).aggregates.total(
+        when (groupingInfo(model.result.rows, groupingPath(Some(10L)))
+            .aggregates
+            .total(
                 GridColumnId("amount")
             )
         ) {
@@ -65,15 +65,14 @@ private class GridGroupingModelTest {
     @Test
     fun `group identities separate typed values paths labels and business namespaces`() {
         val id = GridColumnId("a:😀")
-        val literals: Array<GridLiteral> =
-            [
-                GridLiteral.Empty,
-                GridLiteral.Text(""),
-                GridLiteral.Text("0"),
-                GridLiteral.Integer(0L),
-                GridLiteral.Number(0.0),
-                GridLiteral.BooleanValue(false)
-            ]
+        val literals: Array<GridLiteral> = [
+            GridLiteral.Empty,
+            GridLiteral.Text(""),
+            GridLiteral.Text("0"),
+            GridLiteral.Integer(0L),
+            GridLiteral.Number(0.0),
+            GridLiteral.BooleanValue(false)
+        ]
         val keys = HashSet<ViewKey>()
         for (value in literals) {
             val path = GridGroupPath([GridGroupPart(id, value)])
@@ -104,26 +103,31 @@ private class GridGroupingModelTest {
         assertEquals(7L, model.result.totalRows)
         assertEquals(4L, model.result.rows.count)
         val expected: Array<Long?> = [Some(0L), Some(2L), Some(10L), None]
-        for (at in 0L ..< expected.size) {
+        for (at in 0L..<expected.size) {
             val key = GridRowKey.Group(groupingPath(expected[at]))
             assertEquals(key, model.result.rows.rowKeyAt(at))
             assertEquals(Some(at), model.result.rows.indexOfKey(key))
             assertEquals(
                 Some(
-                    if (at == 3L)
-                        ""
-                    else
-                        "Region"
+                    if (at == 3L) "" else "Region"
                 ),
                 model.result.rows.infoAt(at).label
             )
             assertEquals(Some(false), model.result.rows.hierarchyAt(at)!!.expanded)
         }
-        model.setQuery(
-            model.query.withGroupSorting(
-                [GridGroupSort(GridColumnId("region"), direction = GridSortDirection.Descending)]
+        model
+            .setQuery(
+                model
+                    .query
+                    .withGroupSorting(
+                        [
+                            GridGroupSort(
+                                GridColumnId("region"),
+                                direction = GridSortDirection.Descending
+                            )
+                        ]
+                    )
             )
-        )
         assertEquals(GridRowKey.Group(groupingPath(Some(10L))), model.result.rows.rowKeyAt(0L))
         assertEquals(GridRowKey.Group(groupingPath(None)), model.result.rows.rowKeyAt(3L))
     }
@@ -131,13 +135,12 @@ private class GridGroupingModelTest {
     @Test
     fun `group aggregation preserves input order and presentation changes reuse typed results`() {
         val source = GroupingSource(groupingRecords())
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery(),
-                expandedRows = GridExpandedRows(true)
-            )
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery(),
+            expandedRows = GridExpandedRows(true)
+        )
         assertEquals(7L, source.reads.amounts)
         val grand = model.result.aggregates
         assertEquals(Some(GridAggregateDisplay.Value("abcdefg")), grand.total(GridColumnId("note")))
@@ -161,7 +164,7 @@ private class GridGroupingModelTest {
         model.setQuery(model.query.withGroupTotals(GridTotals(GridTotalPlacement.After)))
         model.setPagination(GridPagination.Page(2L, 1L))
         model.pinRow(ViewKey.Number(0L), GridRowPin.Top)
-        for (index in 0L ..< model.result.rows.count) {
+        for (index in 0L..<model.result.rows.count) {
             val rows = model.result.rows
             assertEquals(Some(index), rows.indexOfKey(rows.rowKeyAt(index)))
             rows.hierarchyAt(index)
@@ -175,13 +178,14 @@ private class GridGroupingModelTest {
     @Test
     fun `group metric ordering and leaf sorting are independent and missing values stay last`() {
         val source = GroupingSource(groupingRecords())
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery().withSorting(
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery()
+                .withSorting(
                     [GridSort(GridColumnId("amount"), GridSortDirection.Descending)]
-                ).withGroupSorting(
+                )
+                .withGroupSorting(
                     [
                         GridGroupSort(
                             GridColumnId("region"),
@@ -194,22 +198,26 @@ private class GridGroupingModelTest {
                         )
                     ]
                 ),
-                expandedRows = GridExpandedRows(true)
-            )
+            expandedRows = GridExpandedRows(true)
+        )
         groupingAssertKeys(groupingDataKeys(model.result.rows), [0L, 6L, 2L, 4L, 1L, 3L, 5L])
         assertEquals(GridRowKey.Group(groupingPath(Some(10L))), model.result.rows.rowKeyAt(0L))
         val aggregateReads = source.reads.amounts
         val grand = model.result.aggregates
-        model.setQuery(
-            model.query.withSorting([]).withGroupSorting(
-                [
-                    GridGroupSort(
-                        GridColumnId("region"),
-                        GridGroupSortBy.Aggregate(GridColumnId("note"))
+        model
+            .setQuery(
+                model
+                    .query
+                    .withSorting([])
+                    .withGroupSorting(
+                        [
+                            GridGroupSort(
+                                GridColumnId("region"),
+                                GridGroupSortBy.Aggregate(GridColumnId("note"))
+                            )
+                        ]
                     )
-                ]
             )
-        )
         assertEquals(aggregateReads, source.reads.amounts)
         assertTrue(grand === model.result.aggregates)
         assertEquals(GridRowKey.Group(groupingPath(Some(10L))), model.result.rows.rowKeyAt(0L))
@@ -218,17 +226,16 @@ private class GridGroupingModelTest {
     @Test
     fun `group root pages keep descendants subtotals and fixed members together`() {
         val source = GroupingSource(groupingRecords())
-        val query =
-            groupingQuery(false).withPagination(GridPagination.Page(1L, 1L))
+        val query = groupingQuery(false)
+            .withPagination(GridPagination.Page(1L, 1L))
             .withGroupTotals(GridTotals(GridTotalPlacement.After, "Subtotal"))
             .withTotals(GridTotals(GridTotalPlacement.After, "All"))
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                query,
-                pinnedRows = GridPinnedRows([ViewKey.Number(0L)], [ViewKey.Number(3L)])
-            )
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            query,
+            pinnedRows = GridPinnedRows([ViewKey.Number(0L)], [ViewKey.Number(3L)])
+        )
         assertEquals(4L, model.result.pageCount)
         assertEquals(2L, model.result.pageRows.count)
         assertEquals(4L, model.result.rows.count)

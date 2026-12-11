@@ -1,5 +1,9 @@
 # Scoop Grid 公开合同
 
+库坐标为 `scoop:scoop.grid:0.1.0`。生产库的 groupId 为 `scoop`，独立测试 Cone 的 groupId 为 `scoop.tests`，示例 Cone 的 groupId 为 `scoop.examples`；示例通过根 `Cone.toml` 的 `[[examples]]` 登记，使用 `--example` 或 `--examples` 选择。macOS 原生测试通过 `[[test-cones]]` 登记，原生测试辅助库使用相邻 `scoop-ui/src/` 下的实际 Cone。
+
+Grid 原生测试只消费 Surface 的窗口、输入和帧观察辅助；直接使用 Skia 的 Canvas 像素读取由独立测试 Cone 提供。
+
 本文件随实现记录可用 API；完整阶段设计见 [DESIGN.md](DESIGN.md)。公开包为 `scoop.grid`，作为普通库依赖 Scoop UI，不增加语言或 runtime 机制。
 
 ## 类型化列
@@ -300,7 +304,7 @@ DataGrid 的正文、列头与列组复用现有 ContextMenu、Menu、Overlay �
 
 `gridQuickFilter` 的 `compact = true` 用带无障碍名称的搜索／清空图标按钮，保留 Enter 提交、组合输入和编辑提交规则。默认仍显示 Labels 提供的按钮文字。`gridPager` 将计数、页大小和前后页导航放在同一行。
 
-网格通过 UI 库的 `ViewportScrollbars` 显示和操作横纵滚动条，使用原来的唯一滚动视口，跟随主题和系统的滚动条显示偏好。冻结列边界仅绘制在表头、普通行和空白区域，在全宽详情行的实际可见范围内断开；详情部分滚出视口、位于顶部／底部固定区或使用 RTL 时遵守相同裁剪，不在绘制阶段读取业务数据或创建详情内容。
+网格通过 UI 库的 `ViewportScrollbars` 显示和操作横纵滚动条，使用原来的唯一滚动视口，跟随主题和系统的滚动条显示偏好。Grid 自主管理冻结区、固定表头和单元格显露区域，直接由 `ScrollViewport.layout` 计算滚动几何；滚动条只消费该结果，不额外给内容添加显露 padding 或改变滚动范围。冻结列边界仅绘制在表头、普通行和空白区域，在全宽详情行的实际可见范围内断开；详情部分滚出视口、位于顶部／底部固定区或使用 RTL 时遵守相同裁剪，不在绘制阶段读取业务数据或创建详情内容。
 
 `toolbar`、`footer`、`empty`、`loading` 和 `error` 均为可选的普通 View。`height` 始终表示包含插槽的整个外框高度；工具栏、状态提示和底栏按自然高度参与现有 Flex 布局，剩余空间归内部网格，表头仍在其视口顶部固定。外框不足时遵守父约束和普通 Flex 收缩，剩余网格高度可为零。`width` 和主题密度同样作用于整个外框，插槽内容自行使用既有主题控件。
 

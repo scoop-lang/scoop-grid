@@ -13,15 +13,13 @@ internal class GridColumnGesture<Row>(
 ) {
     private val headers = model.headerTree
     var expected = initial
-    fun current(): Boolean =
-        model.columns ===
-            definitions &&
-            model.columnState ===
-            expected &&
-            model.headerTree ===
-            headers
+    fun current(): Boolean = model.columns ===
+        definitions &&
+        model.columnState ===
+        expected &&
+        model.headerTree ===
+        headers
     fun restore() {
-        if (current())
-            model.setColumnStates(initial)
+        if (current()) model.setColumnStates(initial)
     }
 }

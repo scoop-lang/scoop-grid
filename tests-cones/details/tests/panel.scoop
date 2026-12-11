@@ -1,4 +1,4 @@
-package scoop.grid.tests.details
+package scoop.tests.grid.details
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -12,7 +12,7 @@ internal class DetailPanel(
     private val props: Props<Long>,
     private val probe: DetailProbe,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     val parent: Long get() = props.value
     val inputScope: InputScope = scope.input
     val text = TextEditorState("memo")
@@ -24,11 +24,10 @@ internal class DetailPanel(
     var editor: GridTextEditor<Long>? = None
     var options: GridEditorOptions? = None
     var pending: GridCommit<Long>? = None
-    val model =
-        DataGridState(
-            TableRows([TableRecord(ViewKey.Number(0L), 1L), TableRecord(ViewKey.Number(1L), 2L)]),
-            columns()
-        )
+    val model = DataGridState(
+        TableRows([TableRecord(ViewKey.Number(0L), 1L), TableRecord(ViewKey.Number(1L), 2L)]),
+        columns()
+    )
     public override fun onMount() {
         probe.reads.mounted += 1L
         probe.live.put(parent, this)
@@ -46,18 +45,16 @@ internal class DetailPanel(
                 { value -> value },
                 gridLongValues(),
                 TableColumnSize(GridTrack.Fraction(1.0)),
-                edit =
-                    Some(
-                        gridEdit<Long, Long>(
-                            {
-                                value ->
-                                val editor = gridLongEditor(value)
-                                panel.editor = Some(editor)
-                                DetailEditor(editor, { options -> panel.options = Some(options) })
-                            },
-                            { _, completion -> panel.pending = Some(completion) }
-                        )
+                edit = Some(
+                    gridEdit<Long, Long>(
+                        { value ->
+                            val editor = gridLongEditor(value)
+                            panel.editor = Some(editor)
+                            DetailEditor(editor, { options -> panel.options = Some(options) })
+                        },
+                        { _, completion -> panel.pending = Some(completion) }
                     )
+                )
             )
         ]
     }
@@ -69,22 +66,21 @@ internal class DetailPanel(
             [
                 input(text) {
                     focus = FocusOptions(Some(panel.textFocus))
-                    semantics =
-                        ComponentSemantics(
-                            name = Some("Detail memo"),
-                            automationId = Some(f"detail-input-${panel.parent}")
-                        )
+                    semantics = ComponentSemantics(
+                        name = Some("Detail memo"),
+                        automationId = Some(f"detail-input-${panel.parent}")
+                    )
                 },
                 select(choice.binding()) {
                     focus = FocusOptions(Some(panel.choiceFocus))
                     handle = Some(panel.popup)
-                    semantics =
-                        ComponentSemantics(
-                            name = Some("Detail priority"),
-                            automationId = Some(f"detail-select-${panel.parent}")
-                        )
-                    popupSemantics =
-                        ComponentSemantics(automationId = Some(f"detail-popup-${panel.parent}"))
+                    semantics = ComponentSemantics(
+                        name = Some("Detail priority"),
+                        automationId = Some(f"detail-select-${panel.parent}")
+                    )
+                    popupSemantics = ComponentSemantics(
+                        automationId = Some(f"detail-popup-${panel.parent}")
+                    )
                     item(Choice(ViewKey.Text("low"), 1L, "Low"))
                     item(Choice(ViewKey.Text("high"), 2L, "High"))
                 },
@@ -105,12 +101,13 @@ private class DetailContentProps(val parent: Long, val extra: Double)
 private class DetailContentLayout(
     private val props: Props<DetailContentProps>,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     private val semantics = scope.semantics(SemanticRole.Group)
     public override fun update(): UiInvalidation {
-        semantics.update(
-            SemanticProperties(automationId = Some(f"detail-content-${props.value.parent}"))
-        )
+        semantics
+            .update(
+                SemanticProperties(automationId = Some(f"detail-content-${props.value.parent}"))
+            )
         scope.routeSemanticsChildren(Some(semantics))
         return UiInvalidation.Layout
     }

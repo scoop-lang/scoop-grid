@@ -1,4 +1,4 @@
-package scoop.grid.tests.performance
+package scoop.tests.grid.performance
 
 import scoop.collections.sorted
 import scoop.graphics.Point

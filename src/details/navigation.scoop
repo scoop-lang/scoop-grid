@@ -4,15 +4,12 @@ package scoop.grid
 internal fun <Row> gridCellRow(source: GridRowSource<Row>, start: Long, forward: Boolean): Long? {
     var at = start
     while (at >= 0L && at < source.count) {
-        if (gridNavigableRow(source.rowKeyAt(at)))
-            return Some(at)
+        if (gridNavigableRow(source.rowKeyAt(at))) return Some(at)
         if (forward) {
-            if (at == source.count - 1L)
-                break
+            if (at == source.count - 1L) break
             at += 1L
         } else {
-            if (at == 0L)
-                break
+            if (at == 0L) break
             at -= 1L
         }
     }
@@ -27,32 +24,30 @@ internal fun <Row> gridNextResultCell(
     command: GridNavigation
 ): GridCellIndex? {
     val next = gridNextCell(current, source.count, columns, page, command) ?: return None
-    if (gridNavigableRow(source.rowKeyAt(next.row)))
-        return Some(next)
-    val forward =
-        when (command) {
-            case Row(val step) -> step > 0L
-            case Page(val down) -> down
-            case Tab(val reverse) -> !reverse
-            case Edge(val end, _) -> !end
-            case Column(_) -> return Some(current)
-        }
+    if (gridNavigableRow(source.rowKeyAt(next.row))) return Some(next)
+    val forward = when (command) {
+        case Row(val step) -> step > 0L
+        case Page(val down) -> down
+        case Tab(val reverse) -> !reverse
+        case Edge(val end, _) -> !end
+        case Column(_) -> return Some(current)
+    }
     when (val target = gridCellRow(source, next.row, forward)) {
         case Some(val row) -> return Some(GridCellIndex(row, next.column))
         case None -> {}
     }
     return when (command) {
         case Tab(_) -> None
-        else -> when (val target = gridCellRow(source, next.row, !forward)) {
-            case Some(val row) -> Some(GridCellIndex(row, next.column))
-            case None -> None
-        }
+        else ->
+            when (val target = gridCellRow(source, next.row, !forward)) {
+                case Some(val row) -> Some(GridCellIndex(row, next.column))
+                case None -> None
+            }
     }
 }
 
-private fun gridNavigableRow(key: GridRowKey): Boolean =
-    key.hasCells ||
-        when (key) {
-            case Unloaded(_) -> true
-            else -> false
-        }
+private fun gridNavigableRow(key: GridRowKey): Boolean = key.hasCells ||
+    when (key) {
+        case Unloaded(_) -> true
+        else -> false
+    }

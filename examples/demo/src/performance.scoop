@@ -1,4 +1,4 @@
-package scoop.grid.examples.demo
+package scoop.examples.grid.demo
 
 import scoop.graphics.Color
 import scoop.graphics.text.TextAlignment

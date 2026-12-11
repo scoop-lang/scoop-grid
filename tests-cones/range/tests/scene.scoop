@@ -1,4 +1,4 @@
-package scoop.grid.tests.range
+package scoop.tests.grid.range
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -6,7 +6,7 @@ import scoop.surface.FrameSubmission
 import scoop.ui.*
 import scoop.ui.component.*
 
-internal class RangeScene(private val probe: RangeProbe, scope: ComponentScope): Component(scope) {
+internal class RangeScene(private val probe: RangeProbe, scope: ComponentScope) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         return element(
@@ -23,34 +23,29 @@ internal class RangeScene(private val probe: RangeProbe, scope: ComponentScope):
                         enabled = probe.enabled.value
                         selectionCheckboxes = false
                         touchCellSelection = probe.touchSelection.value
-                        contextMenus =
-                            if (probe.menus.value)
-                                Some(
-                                    GridMenuOptions(
-                                        labels =
-                                            GridMenuLabels(text = Some { command -> command.id }),
-                                        onResult =
-                                            {
-                                                target, command, result ->
-                                                probe.menuTarget = Some(target)
-                                                probe.menuCommand = Some(command)
-                                                probe.menuResult = Some(result)
-                                            }
-                                    )
+                        contextMenus = if (probe.menus.value)
+                            Some(
+                                GridMenuOptions(
+                                    labels = GridMenuLabels(text = Some { command -> command.id }),
+                                    onResult = { target, command, result ->
+                                        probe.menuTarget = Some(target)
+                                        probe.menuCommand = Some(command)
+                                        probe.menuResult = Some(result)
+                                    }
                                 )
-                            else
-                                None
+                            )
+                        else
+                            None
                         onCopyResult = { result -> probe.copied(result) }
-                        columnSpans =
-                            if (probe.spans.value)
-                                Some {
-                                    row -> if (row.key == 1L)
-                                        [GridColumnSpan([GridColumnId("c4"), GridColumnId("c5")])]
-                                    else
-                                        []
-                                }
-                            else
-                                None
+                        columnSpans = if (probe.spans.value)
+                            Some { row ->
+                                if (row.key == 1L)
+                                    [GridColumnSpan([GridColumnId("c4"), GridColumnId("c5")])]
+                                else
+                                    []
+                            }
+                        else
+                            None
                     },
                     probe.direction.value
                 ),
@@ -58,38 +53,35 @@ internal class RangeScene(private val probe: RangeProbe, scope: ComponentScope):
                 gridFind(probe.handle) {
                     enabled = probe.enabled.value
                     labels = probe.findLabels.value
-                    onResult =
-                        {
-                            result ->
-                            probe.lastFind = Some(result);
-                            probe.searches += 1
-                        }
+                    onResult = { result ->
+                        probe.lastFind = Some(result);
+                        probe.searches += 1
+                    }
                 },
                 gridStatusBar(probe.model) {
                     enabled = probe.enabled.value
-                    labels =
-                        GridStatusLabels(
-                            rows = { count -> f"Rows ${count}" },
-                            selected = { count -> f"Selected ${count}" },
-                            calculate = "Calculate",
-                            summary =
-                                {
-                                    value -> f"N ${value.count} Sum ${value.sum} Avg ${
-                                        value.average?.toString() ?: "—"
-                                    }"
-                                },
-                            changed = "Result changed",
-                            error = { text -> f"Problem: ${text}" }
-                        )
+                    labels = GridStatusLabels(
+                        rows = { count -> f"Rows ${count}" },
+                        selected = { count -> f"Selected ${count}" },
+                        calculate = "Calculate",
+                        summary = { value ->
+                            f"N ${value.count} Sum ${value.sum} Avg ${
+                                value.average?.toString() ?: "—"
+                            }"
+                        },
+                        changed = "Result changed",
+                        error = { text -> f"Problem: ${text}" }
+                    )
                 }
             ]
         )
     }
 }
 
-private class RangePanel(private val probe: RangeProbe, scope: ComponentScope): Element<Unit>(
-    scope
-) {
+private class RangePanel(private val probe: RangeProbe, scope: ComponentScope) :
+    Element<Unit>(
+        scope
+    ) {
     init {
         probe.frame = Some(scope)
     }
@@ -108,9 +100,9 @@ private class RangePanel(private val probe: RangeProbe, scope: ComponentScope): 
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            result -> if (result.submission == FrameSubmission.Accepted)
-                probe.accepted()
-        }
+        context
+            .onFrameComplete { result ->
+                if (result.submission == FrameSubmission.Accepted) probe.accepted()
+            }
     }
 }

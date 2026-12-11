@@ -11,8 +11,7 @@ internal class GridContentHandle {
     }
     fun unbind(value: FocusScope) {
         when (scope) {
-            case Some(val old) -> if (old === value)
-                scope = None;
+            case Some(val old) -> if (old === value) scope = None;
             case None -> {}
         }
     }
@@ -22,7 +21,7 @@ internal class GridContentHandle {
 internal class GridContent(
     private val props: Props<GridContentHandle>,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     private val group = scope.focusScope()
     private var attached: GridContentHandle? = None
     public override fun update(): UiInvalidation {

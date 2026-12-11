@@ -1,4 +1,4 @@
-package scoop.grid.examples.demo
+package scoop.examples.grid.demo
 
 fun main() {
     runDemo()

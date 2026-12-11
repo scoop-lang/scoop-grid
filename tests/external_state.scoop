@@ -11,18 +11,16 @@ private class GridExternalStateTest {
         val model = probe.model()
         val consumer = probe.attach(model)
         val initial = probe.last
-        val saved =
-            GridViewState(
-                model.columnState,
-                query =
-                    GridQuery(
-                        sorting = [GridSort(GridColumnId("id"))],
-                        quickFilter = "remote",
-                        pagination = GridPagination.Page(7L, 2L)
-                    ),
-                pinnedRows = GridPinnedRows([ViewKey.Number(81L)]),
-                selectedRows = [ViewKey.Number(81L), ViewKey.Number(91L)]
-            )
+        val saved = GridViewState(
+            model.columnState,
+            query = GridQuery(
+                sorting = [GridSort(GridColumnId("id"))],
+                quickFilter = "remote",
+                pagination = GridPagination.Page(7L, 2L)
+            ),
+            pinnedRows = GridPinnedRows([ViewKey.Number(81L)]),
+            selectedRows = [ViewKey.Number(81L), ViewKey.Number(91L)]
+        )
         val report = model.restoreViewState(saved)
         assertEquals(0L, report.issues.size)
         assertEquals(saved.query, model.query)
@@ -41,32 +39,31 @@ private class GridExternalStateTest {
     @Test
     fun `undeclared filters are rejected or explicitly removed during restore`() {
         val probe = ExternalProbe()
-        val source =
-            GridExternalSource<Long>(
-                {
-                    request ->
-                    probe.requests.add(request);
-                    None
-                },
-                filters = [GridExternalFilter(GridColumnId("id"), [GridFilterOperator.Greater])]
-            )
+        val source = GridExternalSource<Long>(
+            { request ->
+                probe.requests.add(request);
+                None
+            },
+            filters = [GridExternalFilter(GridColumnId("id"), [GridFilterOperator.Greater])]
+        )
         val model = DataGridState<Long>(columns = probe.columns(), external = Some(source))
         val before = model.result
         assertFailsWith<IllegalArgumentException> {
             model.setQuery(GridQuery(quickFilter = "undeclared"))
         }
         assertFailsWith<IllegalArgumentException> {
-            model.setQuery(
-                GridQuery(
-                    filter = GridFilter.Column(GridColumnId("id"), GridCondition.Missing(true))
+            model
+                .setQuery(
+                    GridQuery(
+                        filter = GridFilter.Column(GridColumnId("id"), GridCondition.Missing(true))
+                    )
                 )
-            )
         }
         assertTrue(before === model.result)
         assertFalse(model.canFilter(GridColumnId("text")))
         assertEquals(GridFilterOperator.Greater, model.firstFilterOperation(GridColumnId("id")))
-        val report =
-            model.restoreViewState(
+        val report = model
+            .restoreViewState(
                 GridViewState(
                     model.columnState,
                     GridQuery(
@@ -83,14 +80,12 @@ private class GridExternalStateTest {
         assertFailsWith<IllegalArgumentException> {
             DataGridState<Long>(
                 columns = probe.columns(),
-                external =
-                    Some(
-                        GridExternalSource<Long>(
-                            { _ -> None },
-                            filters =
-                                [GridExternalFilter(GridColumnId("id"), [GridFilterOperator.In])]
-                        )
+                external = Some(
+                    GridExternalSource<Long>(
+                        { _ -> None },
+                        filters = [GridExternalFilter(GridColumnId("id"), [GridFilterOperator.In])]
                     )
+                )
             )
         }
     }

@@ -1,4 +1,4 @@
-package scoop.grid.tests.tree
+package scoop.tests.grid.tree
 
 import scoop.grid.*
 import scoop.collections.HashSet
@@ -22,9 +22,8 @@ private class GridTreeWindowTest {
         val probe = TreeProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -43,14 +42,11 @@ private fun treeFailure(error: Throwable) {
     if (error is ResourceUseException) {
         treeFailure(error.primaryFailure)
         treeFailure(error.cleanupFailure)
-    } else
-        if (error is AssertionFailure) {
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        } else
-            if (error is Exception)
-                error.printStackTrace()
+    } else if (error is AssertionFailure) {
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    } else if (error is Exception) error.printStackTrace()
 }
 
 internal struct TreeWindowRow(val index: Long, val amount: Long, val name: String)
@@ -58,36 +54,26 @@ internal struct TreeWindowRow(val index: Long, val amount: Long, val name: Strin
 internal class TreeWindowSource(
     private val first: Long = 2L,
     private val dropped: Boolean = false
-): TableSource<TreeWindowRow> {
-    private val offset: Long get() =
-        if (dropped)
-            4L
-        else
-            0L
+) : TableSource<TreeWindowRow> {
+    private val offset: Long get() = if (dropped) 4L else 0L
     public override val count: Long get() = 1000L - offset
     public override fun keyAt(index: Long): ViewKey = ViewKey.Number(index + offset)
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val index) -> if (index >= offset && index < 1000L)
-                Some(index - offset)
-            else
-                None
-            else -> None
-        }
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val index) ->
+            if (index >= offset && index < 1000L) Some(index - offset) else None
+        else -> None
+    }
     public override fun rowAt(index: Long): TreeWindowRow {
         val actual = index + offset
         return TreeWindowRow(
             actual,
-            if (actual == 1L)
-                first
-            else
-                actual + 1L,
+            if (actual == 1L) first else actual + 1L,
             f"Node ${actual}"
         )
     }
 }
 
-internal class TreeProbe: Closeable {
+internal class TreeProbe : Closeable {
     val handle = DataGridHandle()
     val enabled = state(true)
     var editor: GridTextEditor<Long>? = None
@@ -97,38 +83,34 @@ internal class TreeProbe: Closeable {
     var dataBuilds = 0L
     val built = HashSet<Long>()
     var nameEditor: GridTextEditor<String>? = None
-    val model =
-        DataGridState(
-            TreeWindowSource(),
-            columns(),
-            GridQuery(
-                aggregations =
-                    [GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum"))],
-                totals = GridTotals(GridTotalPlacement.After, "All")
-            ),
-            rowSelection = GridRowSelectionMode.Multiple,
-            treeData =
-                Some(
-                    GridTreeData<TreeWindowRow>(
-                        {
-                            row ->
-                            val part = row.index % 4L
-                            if (part == 0L)
-                                None
-                            else
-                                Some(
-                                    ViewKey.Number(
-                                        if (part == 2L)
-                                            row.index - 1L
-                                        else
-                                            row.index - part
-                                    )
+    val model = DataGridState(
+        TreeWindowSource(),
+        columns(),
+        GridQuery(
+            aggregations = [
+                GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum"))
+            ],
+            totals = GridTotals(GridTotalPlacement.After, "All")
+        ),
+        rowSelection = GridRowSelectionMode.Multiple,
+        treeData = Some(
+            GridTreeData<TreeWindowRow>(
+                { row ->
+                    val part = row.index % 4L
+                    if (part == 0L)
+                        None
+                    else
+                        Some(
+                            ViewKey
+                                .Number(
+                                    if (part == 2L) row.index - 1L else row.index - part
                                 )
-                        },
-                        Some(GridColumnId("name"))
-                    )
-                )
+                        )
+                },
+                Some(GridColumnId("name"))
+            )
         )
+    )
     val node = GridRowKey.Data(ViewKey.Number(0L))
     val far = GridRowKey.Data(ViewKey.Number(800L))
     val address = GridCellAddress(ViewKey.Number(1L), GridColumnId("amount"))
@@ -157,8 +139,8 @@ internal class TreeProbe: Closeable {
     var retry = false
     var finished = false
     val focused: Boolean get() = options?.focus?.hasFocus ?: false
-    val diagnostic: String get() =
-        f"tree phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${focused}, rows=${
+    val diagnostic: String
+        get() = f"tree phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${focused}, rows=${
             model.result.rows.count
         }, builds=${dataBuilds}, submitting=${handle.isSubmitting}"
     private val retained = ArrayList<NativeNode>()
@@ -178,18 +160,16 @@ internal class TreeProbe: Closeable {
                 gridTextValues(),
                 TableColumnSize(GridTrack.Fixed(290.0)),
                 groupable = true,
-                edit =
-                    Some(
-                        gridEdit<TreeWindowRow, String>(
-                            {
-                                value ->
-                                val editor = gridTextEditor(value)
-                                probe.nameEditor = Some(editor)
-                                TreeEditor(editor, probe)
-                            },
-                            { _, _ -> fail(Some("cancelled name editor submitted")) }
-                        )
+                edit = Some(
+                    gridEdit<TreeWindowRow, String>(
+                        { value ->
+                            val editor = gridTextEditor(value)
+                            probe.nameEditor = Some(editor)
+                            TreeEditor(editor, probe)
+                        },
+                        { _, _ -> fail(Some("cancelled name editor submitted")) }
                     )
+                )
             ),
             gridColumn<TreeWindowRow, Long>(
                 GridColumnId("amount"),
@@ -197,29 +177,24 @@ internal class TreeProbe: Closeable {
                 { row -> row.amount },
                 gridLongValues(),
                 TableColumnSize(GridTrack.Fixed(220.0)),
-                cell =
-                    Some {
-                        row ->
-                        probe.dataBuilds += 1L
-                        probe.built.add(row.index)
-                        label(f"${row.amount}")
-                    },
-                edit =
-                    Some(
-                        gridEdit<TreeWindowRow, Long>(
-                            {
-                                value ->
-                                val editor = gridLongEditor(value)
-                                probe.editor = Some(editor)
-                                TreeEditor(editor, probe)
-                            },
-                            {
-                                _, completion ->
-                                probe.submissions += 1
-                                probe.pending = Some(completion)
-                            }
-                        )
-                    ),
+                cell = Some { row ->
+                    probe.dataBuilds += 1L
+                    probe.built.add(row.index)
+                    label(f"${row.amount}")
+                },
+                edit = Some(
+                    gridEdit<TreeWindowRow, Long>(
+                        { value ->
+                            val editor = gridLongEditor(value)
+                            probe.editor = Some(editor)
+                            TreeEditor(editor, probe)
+                        },
+                        { _, completion ->
+                            probe.submissions += 1
+                            probe.pending = Some(completion)
+                        }
+                    )
+                ),
                 aggregations = [gridSumLongAggregation()]
             )
         ]
@@ -229,8 +204,8 @@ internal class TreeProbe: Closeable {
             case Resumed -> {
                 application = Some(active)
                 active.setControlFlow(ControlFlow.WaitUntil(timeout))
-                val native =
-                    active.createWindow(
+                val native = active
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid tree"
                             size = LogicalSize(980.0, 780.0)
@@ -240,25 +215,26 @@ internal class TreeProbe: Closeable {
                 ui = host.attach(native, { scope -> TreeScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> root =
-                                    Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) ->
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(active.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(active.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
             case NewEvents(StartCause.Deadline) -> fail(Some(diagnostic))
             else -> {}
@@ -268,12 +244,13 @@ internal class TreeProbe: Closeable {
         retained.add(node)
         return node
     }
-    fun named(id: String): NativeNode =
-        keep(root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}")))
+    fun named(id: String): NativeNode = keep(
+        root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}"))
+    )
     fun find(node: NativeNode, role: String, name: String? = None): NativeNode? {
         if (node.flag(0) && node.text(2, Some(role)) && (name == None || node.text(0, name)))
             return Some(node)
-        for (index in 0L ..< node.count) {
+        for (index in 0L..<node.count) {
             val found = find(keep(node.child(index)), role, name)
             when (found) {
                 case Some(_) -> return found
@@ -289,24 +266,26 @@ internal class TreeProbe: Closeable {
     fun alt(code: Int) {
         @Unsafe
         {
-            val result =
-                window!!.acquireNativeWindow().use {
-                    lease -> @Unsafe
+            val result = window!!
+                .acquireNativeWindow()
+                .use { lease ->
+                    @Unsafe
                     {
                         return@use when (lease.handle) {
-                            case AppKit(_, val view) -> "".withUtf8Bytes {
-                                bytes,
-                                length -> @Unsafe
-                                {
-                                    return@withUtf8Bytes nativeEditorKey(
-                                        view,
-                                        code,
-                                        bytes,
-                                        length,
-                                        4
-                                    )
-                                }
-                            }
+                            case AppKit(_, val view) ->
+                                ""
+                                    .withUtf8Bytes { bytes, length ->
+                                        @Unsafe
+                                        {
+                                            return@withUtf8Bytes nativeEditorKey(
+                                                view,
+                                                code,
+                                                bytes,
+                                                length,
+                                                4
+                                            )
+                                        }
+                                    }
                         }
                     }
                 }
@@ -335,7 +314,7 @@ internal class TreeProbe: Closeable {
 private class TreeEditor<T>(
     private val editor: GridTextEditor<T>,
     private val probe: TreeProbe
-): GridEditor<T> {
+) : GridEditor<T> {
     public override val composing: Boolean get() = editor.composing
     public override fun candidate(): GridCandidate<T> = editor.candidate()
     public override fun importText(text: String): String? = editor.importText(text)

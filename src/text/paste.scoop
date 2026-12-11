@@ -23,35 +23,35 @@ public fun parseGridCellPaste(text: String): GridCellPaste {
         }
         when (mode) {
             case Quoted -> {
-                if (character == '"')
-                    mode = GridPasteState.AfterQuote
-                else
-                    output.append(character)
+                if (character == '"') mode = GridPasteState.AfterQuote else output.append(character)
             }
+
             case AfterQuote -> {
                 when (character) {
                     case '"' -> {
                         output.append('"');
                         mode = GridPasteState.Quoted
                     }
+
                     case '\t' -> return gridMultiplePaste()
                     case '\r' -> mode = GridPasteState.AfterCR
                     case '\n' -> mode = GridPasteState.Ended
                     else -> return GridCellPaste.Rejected("结束引号后存在无效字符")
                 }
             }
+
             case AfterCR -> {
-                if (character == '\n')
-                    mode = GridPasteState.Ended
-                else
-                    return gridMultiplePaste()
+                if (character == '\n') mode = GridPasteState.Ended else return gridMultiplePaste()
             }
+
             case Ended -> return gridMultiplePaste()
+
             case Plain -> {
                 when (character) {
                     case '\t' -> return gridMultiplePaste()
                     case '\r' -> mode = GridPasteState.AfterCR
                     case '\n' -> mode = GridPasteState.Ended
+
                     else -> {
                         output.append(character);
                         mode = GridPasteState.Plain

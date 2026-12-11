@@ -1,4 +1,4 @@
-package scoop.grid.tests.grouping
+package scoop.tests.grid.grouping
 
 import scoop.grid.*
 import scoop.test.*
@@ -6,8 +6,7 @@ import scoop.tests.ui.accessibility.native.*
 import scoop.ui.*
 
 internal fun GroupingProbe.accepted() {
-    if (finished || waiting || !(window?.isFocused ?: false))
-        return
+    if (finished || waiting || !(window?.isFocused ?: false)) return
     waiting = true
     retry = false
     when (phase) {
@@ -56,6 +55,7 @@ internal fun GroupingProbe.inspect(tag: Int) {
             assertTrue(checkbox?.flag(1) ?: false)
             selector = Some(named("grid-columns-group-grouping"))
         }
+
         case 2 -> {
             assertTrue(model.isExpanded(far))
             assertEquals(503L, table!!.rowCount)
@@ -64,12 +64,14 @@ internal fun GroupingProbe.inspect(tag: Int) {
             assertTrue(aggregate!! === model.result.aggregates)
             assertEquals(0L, dataBuilds)
         }
+
         case 4 -> {
             assertFalse(model.isExpanded(far))
             assertEquals(501L, table!!.rowCount)
             assertTrue(groupCell!!.same(keep(table!!.cell(0L, 0L)!!)))
             assertEquals(0L, dataBuilds)
         }
+
         case 6 -> {
             assertTrue(model.isExpanded(group))
             assertEquals(503L, table!!.rowCount)
@@ -81,17 +83,21 @@ internal fun GroupingProbe.inspect(tag: Int) {
             assertTrue(member!!.flag(20))
             assertTrue(dataBuilds > 0L)
         }
+
         case 8 -> {
             assertEquals(2L, model.selectedRowKeys.size)
             assertEquals(2L, table!!.selectedCount)
             assertEquals(1L, checkbox!!.numericValue)
             assertFalse(groupRow!!.flag(20))
         }
+
         case 10 -> {
             assertEquals(2L, model.selectedRowKeys.size)
             assertEquals(2L, table!!.selectedCount)
         }
+
         case 11 -> retry = !focused
+
         case 12 -> {
             assertTrue(handle.editError != None)
             assertEquals(Some(address), handle.editingCell)
@@ -99,7 +105,9 @@ internal fun GroupingProbe.inspect(tag: Int) {
             assertEquals("bad", editor!!.state.text)
             retry = !focused
         }
+
         case 13 -> retry = handle.focusedCell != Some(address)
+
         case 14 -> {
             assertFalse(model.isExpanded(group))
             assertEquals(501L, table!!.rowCount)
@@ -108,19 +116,23 @@ internal fun GroupingProbe.inspect(tag: Int) {
             assertEquals(0L, table!!.selectedCount)
             retry = handle.focusedCell != Some(groupAmount)
         }
+
         case 16 -> assertTrue(model.isExpanded(group))
         case 17 -> retry = !focused
+
         case 18 -> {
             assertTrue(handle.isSubmitting)
             assertTrue(model.isExpanded(group))
             assertFalse(button!!.flag(1))
             assertEquals(1, submissions)
         }
+
         case 20 -> {
             assertTrue(handle.isSubmitting)
             assertTrue(model.isExpanded(group))
             assertEquals(1, submissions)
         }
+
         case 21 -> {
             assertFalse(handle.isSubmitting)
             assertTrue(model.isExpanded(group))
@@ -131,27 +143,35 @@ internal fun GroupingProbe.inspect(tag: Int) {
                 model.result.aggregates.total(GridColumnId("amount"))
             )
         }
+
         case 22 -> retry = handle.focusedCell != Some(groupAddress)
+
         case 23 -> {
             retry = !button!!.flag(4)
             assertTrue(model.isExpanded(group))
         }
+
         case 24 -> {
             assertFalse(model.isExpanded(group))
             assertEquals(501L, table!!.rowCount)
         }
+
         case 25 -> retry = handle.focusedCell != Some(groupAddress) || !groupCell!!.flag(4)
+
         case 26 -> {
             retry = handle.focusedCell != Some(groupAmount)
             assertFalse(model.isExpanded(group))
         }
+
         case 27 -> retry = handle.focusedCell != Some(groupAddress)
         case 28 -> retry = !button!!.flag(4)
         case 29 -> assertTrue(model.isExpanded(group))
+
         case 31 -> {
             assertEquals(0L, model.selectedRowKeys.size)
             assertEquals(0L, table!!.selectedCount)
         }
+
         else -> {}
     }
 }
@@ -170,20 +190,25 @@ internal fun GroupingProbe.completed(tag: Int, result: Int) {
             assertFalse(handle.beginEdit(groupAmount))
             assertTrue(handle.beginEdit(address))
         }
+
         case 12 -> {
             editor!!.state.replaceAll("bad")
             rejected(handle.setExpanded(group, false))
         }
+
         case 13 -> {
             assertTrue(handle.cancelEdit())
             assertTrue(handle.focusCell(address))
         }
+
         case 14 -> applied(handle.setExpanded(group, false))
         case 17 -> assertTrue(handle.beginEdit(address))
+
         case 18 -> {
             editor!!.state.replaceAll("11")
             rejected(handle.setExpanded(group, false))
         }
+
         case 21 -> assertTrue(pending!!.accept(GroupingWindowSource(11L)))
         case 22 -> assertTrue(handle.focusCell(groupAddress))
         case 23 -> key(36)
@@ -195,34 +220,46 @@ internal fun GroupingProbe.completed(tag: Int, result: Int) {
         case 29 -> key(49)
         case 32 -> model.setPagination(GridPagination.Page(0L, 1L))
         case 33 -> model.pinRow(ViewKey.Number(999L), GridRowPin.Bottom)
-        case 34 -> model.setQuery(
-            model.query.withGroupTotals(GridTotals(GridTotalPlacement.After, "Subtotal"))
-        )
+        case 34 ->
+            model
+                .setQuery(
+                    model.query.withGroupTotals(GridTotals(GridTotalPlacement.After, "Subtotal"))
+                )
+
         case 35 -> {
             oldGroup = groupRow
-            model.setQuery(
-                model.query.withFilter(
-                    GridFilter.Column(
-                        GridColumnId("amount"),
-                        GridCondition.Compare(GridComparison.Greater, GridLiteral.Integer(997L))
-                    )
+            model
+                .setQuery(
+                    model
+                        .query
+                        .withFilter(
+                            GridFilter
+                                .Column(
+                                    GridColumnId("amount"),
+                                    GridCondition
+                                        .Compare(GridComparison.Greater, GridLiteral.Integer(997L))
+                                )
+                        )
                 )
-            )
         }
+
         case 36 -> model.setQuery(model.query.withFilter(GridFilter.All))
         case 45 -> enabled.value = false
         case 47 -> enabled.value = true
+
         case 48 -> {
             ui!!.close()
             waiting = true
             calls!!.post(root!!, phase, 20)
             return
         }
+
         case 49 -> {
             finished = true
             application!!.requestExit()
             return
         }
+
         else -> {}
     }
     frame!!.requestFrame()
