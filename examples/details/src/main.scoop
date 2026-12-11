@@ -1,4 +1,4 @@
-package scoop.grid.examples.details
+package scoop.examples.grid.details
 
 import scoop.collections.HashMap
 import scoop.graphics.*
@@ -12,75 +12,66 @@ import scoop.window.*
 
 private struct Order(val id: Long, val customer: String, val region: String, val status: String)
 
-private class DetailExample(scope: ComponentScope): Component(scope) {
+private class DetailExample(scope: ComponentScope) : Component(scope) {
     private val cards = HashMap<Long, OrderDetail>()
     private val handle = DataGridHandle()
-    private val rows =
-        TableRows(
-            Array<TableRecord<Order>>(24L) {
-                index -> TableRecord(
-                    ViewKey.Number(index),
-                    Order(
-                        index,
-                        f"客户 ${index + 1L}",
-                        if (index % 2L == 0L)
-                            "华东"
-                        else
-                            "华南",
-                        if (index % 3L == 0L)
-                            "备货中"
-                        else
-                            "配送中"
-                    )
+    private val rows = TableRows(
+        Array<TableRecord<Order>>(24L) { index ->
+            TableRecord(
+                ViewKey.Number(index),
+                Order(
+                    index,
+                    f"客户 ${index + 1L}",
+                    if (index % 2L == 0L) "华东" else "华南",
+                    if (index % 3L == 0L) "备货中" else "配送中"
                 )
-            }
-        )
-    private val model =
-        DataGridState(
-            rows,
-            [
-                gridColumn<Order, Long>(
-                    GridColumnId("id"),
-                    "订单号",
-                    { row -> row.id + 10001L },
-                    gridLongValues(),
-                    TableColumnSize(GridTrack.Fixed(130.0))
-                ),
-                gridColumn<Order, String>(
-                    GridColumnId("customer"),
-                    "客户与明细",
-                    { row -> row.customer },
-                    gridTextValues(),
-                    TableColumnSize(GridTrack.Fraction(1.0))
-                ),
-                gridColumn<Order, String>(
-                    GridColumnId("region"),
-                    "区域",
-                    { row -> row.region },
-                    gridTextValues(),
-                    TableColumnSize(GridTrack.Fixed(130.0)),
-                    groupable = true
-                ),
-                gridColumn<Order, String>(
-                    GridColumnId("status"),
-                    "状态",
-                    { row -> row.status },
-                    gridTextValues(),
-                    TableColumnSize(GridTrack.Fixed(150.0))
-                )
-            ],
-            GridQuery(pagination = GridPagination.Page(0L, 10L)),
-            rowSelection = GridRowSelectionMode.Multiple,
-            details =
-                Some(
-                    GridDetails(
-                        { row -> detail(row.id).view() },
-                        Some(GridColumnId("customer")),
-                        "交付明细"
-                    )
-                ),
-            expandedDetails = [ViewKey.Number(0L)]
-        )
+            )
+        }
+    )
+    private val model = DataGridState(
+        rows,
+        [
+            gridColumn<Order, Long>(
+                GridColumnId("id"),
+                "订单号",
+                { row -> row.id + 10001L },
+                gridLongValues(),
+                TableColumnSize(GridTrack.Fixed(130.0))
+            ),
+            gridColumn<Order, String>(
+                GridColumnId("customer"),
+                "客户与明细",
+                { row -> row.customer },
+                gridTextValues(),
+                TableColumnSize(GridTrack.Fraction(1.0))
+            ),
+            gridColumn<Order, String>(
+                GridColumnId("region"),
+                "区域",
+                { row -> row.region },
+                gridTextValues(),
+                TableColumnSize(GridTrack.Fixed(130.0)),
+                groupable = true
+            ),
+            gridColumn<Order, String>(
+                GridColumnId("status"),
+                "状态",
+                { row -> row.status },
+                gridTextValues(),
+                TableColumnSize(GridTrack.Fixed(150.0))
+            )
+        ],
+        GridQuery(pagination = GridPagination.Page(0L, 10L)),
+        rowSelection = GridRowSelectionMode.Multiple,
+        details = Some(
+            GridDetails(
+                { row -> detail(row.id).view() },
+                Some(GridColumnId("customer")),
+                "交付明细"
+            )
+        ),
+        expandedDetails = [ViewKey.Number(0L)]
+    )
     private fun detail(id: Long): OrderDetail {
         when (val old = cards[id]) {
             case Some(val value) -> return value;
@@ -119,18 +110,13 @@ private class DetailExample(scope: ComponentScope): Component(scope) {
                             )
                             button("收起全部", { model.setExpandedDetails([]) })
                             button(
-                                if (pinned)
-                                    "解除首单固定"
-                                else
-                                    "固定首单",
+                                if (pinned) "解除首单固定" else "固定首单",
                                 {
-                                    handle.pinRow(
-                                        ViewKey.Number(0L),
-                                        if (pinned)
-                                            GridRowPin.None
-                                        else
-                                            GridRowPin.Top
-                                    )
+                                    handle
+                                        .pinRow(
+                                            ViewKey.Number(0L),
+                                            if (pinned) GridRowPin.None else GridRowPin.Top
+                                        )
                                     Unit
                                 }
                             )
@@ -169,26 +155,29 @@ private class DetailExample(scope: ComponentScope): Component(scope) {
 
 fun main() {
     context(ThemeSource(shadcnTheme())) {
-        UiHost(onRootError = { _, error -> throw error }) {
-            host,
-            active,
-            event -> when (event) {
-                case Resumed -> host.attach(
-                    active.createWindow(
-                        windowAttributes {
-                            title = "Scoop Grid — Order details";
-                            size = LogicalSize(1260.0, 840.0)
-                        }
-                    ),
-                    { scope -> DetailExample(scope) }
-                )
+        UiHost(onRootError = { _, error -> throw error }) { host, active, event ->
+            when (event) {
+                case Resumed ->
+                    host
+                        .attach(
+                            active
+                                .createWindow(
+                                    windowAttributes {
+                                        title = "Scoop Grid — Order details";
+                                        size = LogicalSize(1260.0, 840.0)
+                                    }
+                                ),
+                            { scope -> DetailExample(scope) }
+                        )
                 case Window(_, WindowEvent.CloseRequested) -> active.requestExit()
                 else -> {}
             }
-        }.use {
-            host -> Application(
-                applicationOptions { lastWindowPolicy = LastWindowPolicy.Exit }
-            ).run(host)
         }
+            .use { host ->
+                Application(
+                    applicationOptions { lastWindowPolicy = LastWindowPolicy.Exit }
+                )
+                    .run(host)
+            }
     }
 }

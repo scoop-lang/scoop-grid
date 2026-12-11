@@ -1,4 +1,4 @@
-package scoop.grid.tests.heights
+package scoop.tests.grid.heights
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -8,9 +8,10 @@ import scoop.ui.*
 import scoop.ui.component.button
 import scoop.window.LogicalSize
 
-internal class HeightScene(private val probe: HeightProbe, scope: ComponentScope): Component(
-    scope
-) {
+internal class HeightScene(private val probe: HeightProbe, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
     public override fun render(): View {
         val probe = this.probe
         return direction(
@@ -38,9 +39,10 @@ internal class HeightScene(private val probe: HeightProbe, scope: ComponentScope
     }
 }
 
-private class HeightLayout(private val probe: HeightProbe, scope: ComponentScope): Element<Unit>(
-    scope
-) {
+private class HeightLayout(private val probe: HeightProbe, scope: ComponentScope) :
+    Element<Unit>(
+        scope
+    ) {
     init {
         probe.frame = Some(scope)
     }
@@ -60,16 +62,18 @@ private class HeightLayout(private val probe: HeightProbe, scope: ComponentScope
             probe.discardNext = false
             probe.window!!.requestSize(LogicalSize(800.0, 442.0))
         }
-        context.onFrameComplete {
-            frame -> when (frame.submission) {
-                case Accepted -> probe.accepted()
-                case Discarded -> {
-                    assertTrue(discard)
-                    assertEquals(probe.beforeDiscard, probe.scroll.offset)
-                    probe.discarded += 1
-                    probe.frame!!.requestFrame()
+        context
+            .onFrameComplete { frame ->
+                when (frame.submission) {
+                    case Accepted -> probe.accepted()
+
+                    case Discarded -> {
+                        assertTrue(discard)
+                        assertEquals(probe.beforeDiscard, probe.scroll.offset)
+                        probe.discarded += 1
+                        probe.frame!!.requestFrame()
+                    }
                 }
             }
-        }
     }
 }

@@ -10,26 +10,24 @@ private class GridPivotModelTest {
     @Test
     fun `pivot uses typed sparse combinations and exact aggregation without record rows`() {
         val source = PivotSource(pivotRecords())
-        val model =
-            DataGridState(
-                source,
-                pivotColumns(source.reads),
-                pivotQuery(),
-                expandedRows = GridExpandedRows(true)
-            )
+        val model = DataGridState(
+            source,
+            pivotColumns(source.reads),
+            pivotQuery(),
+            expandedRows = GridExpandedRows(true)
+        )
         assertEquals(9L, model.columns.size)
         assertEquals(6L, model.sourceColumns.size)
         assertEquals(2L, model.result.rows.count)
         assertEquals(9L, model.result.totalRows)
         assertEquals(9L, source.reads.amounts)
-        val expected =
-            [
-                pivotId(Some(2L), 1L),
-                pivotId(Some(10L), 1L),
-                pivotId(Some(10L), 2L),
-                pivotId(None, 1L)
-            ]
-        for (at in 0L ..< expected.size)
+        val expected = [
+            pivotId(Some(2L), 1L),
+            pivotId(Some(10L), 1L),
+            pivotId(Some(10L), 2L),
+            pivotId(None, 1L)
+        ]
+        for (at in 0L..<expected.size)
             assertEquals(expected[at], model.columns[1L + at * 2L].id)
         assertEquals(
             Some(GridAggregateDisplay.Value("9007199254740995")),
@@ -78,15 +76,15 @@ private class GridPivotModelTest {
         model.setQuery(model.query.withGrouping([]).withPivot(Some(GridPivot())))
         assertEquals(1L, model.result.rows.count)
         assertEquals(3L, model.columns.size)
-        val id =
-            GridColumnId(
-                GridColumnKey.Pivot(
+        val id = GridColumnId(
+            GridColumnKey
+                .Pivot(
                     GridPivotColumnKey(
                         [],
                         GridAggregationSelection(GridColumnId("amount"), GridAggregateId("count"))
                     )
                 )
-            )
+        )
         assertEquals(Some(GridAggregateDisplay.Value("7")), model.result.aggregates.total(id))
         model.replaceData(PivotSource([]))
         assertEquals(1L, model.result.rows.count)
@@ -121,15 +119,15 @@ private class GridPivotModelTest {
                 GridLiteral.Number(2.0)
             ]
         ) {
-            val result =
-                GridColumnId(
-                    GridColumnKey.Pivot(
+            val result = GridColumnId(
+                GridColumnKey
+                    .Pivot(
                         GridPivotColumnKey(
                             [GridGroupPart(id, value)],
                             GridAggregationSelection(GridColumnId("m:2"), GridAggregateId("sum"))
                         )
                     )
-                )
+            )
             assertTrue(native.add(result.viewKey))
             assertEquals(result, GridColumnId(result.key))
         }
@@ -140,17 +138,16 @@ private class GridPivotModelTest {
     @Test
     fun `pivot root pages subtotal expansion and group selection retain business membership`() {
         val source = PivotSource(pivotRecords())
-        val model =
-            DataGridState(
-                source,
-                pivotColumns(source.reads),
-                pivotQuery(true)
+        val model = DataGridState(
+            source,
+            pivotColumns(source.reads),
+            pivotQuery(true)
                 .withPagination(GridPagination.Page(1L, 1L))
                 .withGroupTotals(GridTotals(GridTotalPlacement.After, "Sub"))
                 .withTotals(GridTotals(GridTotalPlacement.After, "All")),
-                rowSelection = GridRowSelectionMode.Multiple,
-                pinnedRows = GridPinnedRows([ViewKey.Number(0L)])
-            )
+            rowSelection = GridRowSelectionMode.Multiple,
+            pinnedRows = GridPinnedRows([ViewKey.Number(0L)])
+        )
         assertEquals(2L, model.result.pageCount)
         assertEquals(4L, model.result.pageRows.count)
         assertEquals(0L, model.result.topCount)
@@ -193,9 +190,12 @@ private class GridPivotModelTest {
             model.setQuery(model.query.withAggregations([]))
         }
         assertFailsWith<IllegalArgumentException> {
-            model.setPivot(
-                Some(GridPivot([GridSort(GridColumnId("year")), GridSort(GridColumnId("year"))]))
-            )
+            model
+                .setPivot(
+                    Some(
+                        GridPivot([GridSort(GridColumnId("year")), GridSort(GridColumnId("year"))])
+                    )
+                )
         }
         assertFailsWith<IllegalArgumentException> {
             model.setPivot(Some(GridPivot([GridSort(GridColumnId("amount"))])))

@@ -1,4 +1,4 @@
-package scoop.grid.examples.demo
+package scoop.examples.grid.demo
 
 import scoop.collections.HashMap
 import scoop.graphics.Image
@@ -7,7 +7,7 @@ import scoop.platform.fs.Path
 import scoop.platform.fs.readAllBytes
 
 /** Assets belong to the application and outlive every mounted page. */
-internal class DemoImages(private val root: Path): Closeable {
+internal class DemoImages(private val root: Path) : Closeable {
     private val loaded = HashMap<String, Image>()
     fun get(name: String): Image {
         when (val cached = loaded[name]) {
@@ -27,11 +27,10 @@ internal class DemoImages(private val root: Path): Closeable {
 
 internal fun demoAssetRoot(): Path {
     val args = arguments()
-    if (args.size == 3L && args[1L].decodeUtf8() == "--assets")
-        return Path.fromOsString(args[2L])
+    if (args.size == 3L && args[1L].decodeUtf8() == "--assets") return Path.fromOsString(args[2L])
     if (args.size != 1L)
         throw IllegalArgumentException(Some("Usage: grid-demos [--assets /path/to/assets]"))
-    val binaryDirectory =
-        executablePath().parent ?: throw IllegalStateException(Some("Missing executable directory"))
+    val binaryDirectory = executablePath().parent ?:
+        throw IllegalStateException(Some("Missing executable directory"))
     return binaryDirectory.resolve(Path.fromString("../Resources/assets")).normalizeLexically()
 }

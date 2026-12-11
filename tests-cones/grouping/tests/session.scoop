@@ -1,4 +1,4 @@
-package scoop.grid.tests.grouping
+package scoop.tests.grid.grouping
 
 import scoop.grid.*
 import scoop.platform.time.MonotonicTimeSource
@@ -20,9 +20,8 @@ private class GridGroupingWindowTest {
         val probe = GroupingProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -41,43 +40,33 @@ private fun groupingFailure(error: Throwable) {
     if (error is ResourceUseException) {
         groupingFailure(error.primaryFailure)
         groupingFailure(error.cleanupFailure)
-    } else
-        if (error is AssertionFailure) {
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        } else
-            if (error is Exception)
-                error.printStackTrace()
+    } else if (error is AssertionFailure) {
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    } else if (error is Exception) error.printStackTrace()
 }
 
 internal struct GroupingWindowRow(val index: Long, val amount: Long)
 
-internal class GroupingWindowSource(private val first: Long = 1L): TableSource<GroupingWindowRow> {
+internal class GroupingWindowSource(private val first: Long = 1L) : TableSource<GroupingWindowRow> {
     public override val count: Long get() = 1000L
     public override fun keyAt(index: Long): ViewKey = ViewKey.Number(index)
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val index) -> if (index >= 0L && index < count)
-                Some(index)
-            else
-                None
-            else -> None
-        }
-    public override fun rowAt(index: Long): GroupingWindowRow =
-        GroupingWindowRow(
-            index,
-            if (index == 0L)
-                first
-            else
-                index + 1L
-        )
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val index) -> if (index >= 0L && index < count) Some(index) else None
+        else -> None
+    }
+    public override fun rowAt(index: Long): GroupingWindowRow = GroupingWindowRow(
+        index,
+        if (index == 0L) first else index + 1L
+    )
 }
 
-internal fun groupWindowPath(value: Long): GridGroupPath =
-    GridGroupPath([GridGroupPart(GridColumnId("group"), GridLiteral.Integer(value))])
+internal fun groupWindowPath(value: Long): GridGroupPath = GridGroupPath(
+    [GridGroupPart(GridColumnId("group"), GridLiteral.Integer(value))]
+)
 
-internal class GroupingProbe: Closeable {
+internal class GroupingProbe : Closeable {
     val handle = DataGridHandle()
     val enabled = state(true)
     var editor: GridTextEditor<Long>? = None
@@ -85,18 +74,18 @@ internal class GroupingProbe: Closeable {
     var pending: GridCommit<GroupingWindowRow>? = None
     var submissions = 0
     var dataBuilds = 0L
-    val model =
-        DataGridState(
-            GroupingWindowSource(),
-            columns(),
-            GridQuery(
-                grouping = [GridColumnId("group")],
-                aggregations =
-                    [GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum"))],
-                totals = GridTotals(GridTotalPlacement.After, "All")
-            ),
-            rowSelection = GridRowSelectionMode.Multiple
-        )
+    val model = DataGridState(
+        GroupingWindowSource(),
+        columns(),
+        GridQuery(
+            grouping = [GridColumnId("group")],
+            aggregations = [
+                GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum"))
+            ],
+            totals = GridTotals(GridTotalPlacement.After, "All")
+        ),
+        rowSelection = GridRowSelectionMode.Multiple
+    )
     val group = GridRowKey.Group(groupWindowPath(0L))
     val far = GridRowKey.Group(groupWindowPath(400L))
     val address = GridCellAddress(ViewKey.Number(0L), GridColumnId("amount"))
@@ -124,10 +113,10 @@ internal class GroupingProbe: Closeable {
     var retry = false
     var finished = false
     val focused: Boolean get() = options?.focus?.hasFocus ?: false
-    val diagnostic: String get() =
-        f"grouping phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${focused}, rows=${
-            model.result.rows.count
-        }, builds=${dataBuilds}, submitting=${handle.isSubmitting}"
+    val diagnostic: String
+        get() = f"grouping phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${
+            focused
+        }, rows=${model.result.rows.count}, builds=${dataBuilds}, submitting=${handle.isSubmitting}"
     private val retained = ArrayList<NativeNode>()
     private val timeout = MonotonicTimeSource.now() + Duration.seconds(35L)
 
@@ -148,28 +137,23 @@ internal class GroupingProbe: Closeable {
                 { row -> row.amount },
                 gridLongValues(),
                 TableColumnSize(GridTrack.Fixed(220.0)),
-                cell =
-                    Some {
-                        row ->
-                        probe.dataBuilds += 1L
-                        label(f"${row.amount}")
-                    },
-                edit =
-                    Some(
-                        gridEdit<GroupingWindowRow, Long>(
-                            {
-                                value ->
-                                val editor = gridLongEditor(value)
-                                probe.editor = Some(editor)
-                                GroupingEditor(editor, probe)
-                            },
-                            {
-                                _, completion ->
-                                probe.submissions += 1
-                                probe.pending = Some(completion)
-                            }
-                        )
-                    ),
+                cell = Some { row ->
+                    probe.dataBuilds += 1L
+                    label(f"${row.amount}")
+                },
+                edit = Some(
+                    gridEdit<GroupingWindowRow, Long>(
+                        { value ->
+                            val editor = gridLongEditor(value)
+                            probe.editor = Some(editor)
+                            GroupingEditor(editor, probe)
+                        },
+                        { _, completion ->
+                            probe.submissions += 1
+                            probe.pending = Some(completion)
+                        }
+                    )
+                ),
                 aggregations = [gridSumLongAggregation()]
             )
         ]
@@ -179,8 +163,8 @@ internal class GroupingProbe: Closeable {
             case Resumed -> {
                 application = Some(active)
                 active.setControlFlow(ControlFlow.WaitUntil(timeout))
-                val native =
-                    active.createWindow(
+                val native = active
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid grouping"
                             size = LogicalSize(980.0, 780.0)
@@ -190,25 +174,26 @@ internal class GroupingProbe: Closeable {
                 ui = host.attach(native, { scope -> GroupingScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> root =
-                                    Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) ->
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(active.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(active.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
             case NewEvents(StartCause.Deadline) -> fail(Some(diagnostic))
             else -> {}
@@ -218,12 +203,13 @@ internal class GroupingProbe: Closeable {
         retained.add(node)
         return node
     }
-    fun named(id: String): NativeNode =
-        keep(root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}")))
+    fun named(id: String): NativeNode = keep(
+        root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}"))
+    )
     fun find(node: NativeNode, role: String, name: String? = None): NativeNode? {
         if (node.flag(0) && node.text(2, Some(role)) && (name == None || node.text(0, name)))
             return Some(node)
-        for (index in 0L ..< node.count) {
+        for (index in 0L..<node.count) {
             val found = find(keep(node.child(index)), role, name)
             when (found) {
                 case Some(_) -> return found
@@ -258,7 +244,7 @@ internal class GroupingProbe: Closeable {
 private class GroupingEditor(
     private val editor: GridTextEditor<Long>,
     private val probe: GroupingProbe
-): GridEditor<Long> {
+) : GridEditor<Long> {
     public override val composing: Boolean get() = editor.composing
     public override fun candidate(): GridCandidate<Long> = editor.candidate()
     public override fun importText(text: String): String? = editor.importText(text)

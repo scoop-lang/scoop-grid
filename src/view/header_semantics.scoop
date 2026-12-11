@@ -11,8 +11,7 @@ internal class GridHeaderSemantics {
     private var references = HashMap<ViewKey, SemanticsReference>()
     fun update(value: GridHeadersPlan) {
         when (plan) {
-            case Some(val old) -> if (old === value)
-                return
+            case Some(val old) -> if (old === value) return
             case None -> {}
         }
         // Retained lazy headers have already reconciled before the root update.
@@ -42,15 +41,14 @@ internal class GridHeaderSemantics {
     > {
         val result = ArrayList<SemanticNodeId>()
         val seen = HashSet<SemanticNodeId>()
-        for (column in index ..< index + span) {
+        for (column in index..<index + span) {
             val ancestors = plan.ancestors[column]
             var at = ancestors.size
             while (at > 0L) {
                 at -= 1L
                 append(result, seen, plan.items[ancestors[at]].target)
             }
-            if (includeSelf)
-                append(result, seen, plan.items[column].target)
+            if (includeSelf) append(result, seen, plan.items[column].target)
         }
         return result.toArray()
     }
@@ -60,8 +58,7 @@ internal class GridHeaderSemantics {
         target: GridHeaderTarget
     ) {
         when (reference(target).id) {
-            case Some(val id) -> if (seen.add(id))
-                result.add(id)
+            case Some(val id) -> if (seen.add(id)) result.add(id)
             case None -> {}
         }
     }

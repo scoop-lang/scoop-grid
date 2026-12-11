@@ -15,13 +15,9 @@ public class GridFindLabels public constructor(
     public val previous: String = "上一项",
     public val next: String = "下一项",
     public val notFound: String = "未找到匹配单元格",
-    public val found: (GridFindMatch) -> String =
-        {
-            match -> if (match.wrapped)
-                "已从边界继续查找"
-            else
-                "已定位匹配单元格"
-        },
+    public val found: (GridFindMatch) -> String = { match ->
+        if (match.wrapped) "已从边界继续查找" else "已定位匹配单元格"
+    },
     public val error: (String) -> String = { message -> message },
     public val loadedInput: String = "查找当前已加载单元格",
     public val loadedNotFound: String = "当前已加载结果中未找到匹配单元格"
@@ -42,7 +38,7 @@ public class GridFindProps public constructor(
 public class GridFind public constructor(
     private val props: Props<GridFindProps>,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     private val draft = TextEditorState()
     private val message = state<GridFindResult?>(None)
     private var handle = props.value.handle
@@ -57,24 +53,18 @@ public class GridFind public constructor(
     }
     private fun find(backwards: Boolean) {
         val input = props.value
-        if (!scope.isMounted || !input.enabled || draft.isComposing)
-            return
+        if (!scope.isMounted || !input.enabled || draft.isComposing) return
         val text = draft.committedText
-        if (text == "")
-            return
-        val origin =
-            if (applied == text)
-                after
-            else
-                None
+        if (text == "") return
+        val origin = if (applied == text) after else None
         val result = input.handle.findCell(text, origin, backwards, input.matchCase, input.wrap)
-        if (!scope.isMounted || props.value.handle !== input.handle)
-            return
+        if (!scope.isMounted || props.value.handle !== input.handle) return
         when (result) {
             case Found(val match) -> {
                 after = Some(match.address)
                 applied = text
             }
+
             else -> {}
         }
         message.value = Some(result)
@@ -90,30 +80,29 @@ public class GridFind public constructor(
         val source = input.theme ?: (ambient ?: currentThemeSource())
         val density = source.read(scope).tokens.typography.body.fontSize / 14.0
         val editor = draft
-        val status =
-            when (val result = message.value) {
-                case Some(val value) -> when (value) {
+        val status = when (val result = message.value) {
+            case Some(val value) ->
+                when (value) {
                     case Found(val match) -> input.labels.found(match)
-                    case NotFound -> if (input.handle.searchesLoadedRows)
-                        input.labels.loadedNotFound
-                    else
-                        input.labels.notFound
+                    case NotFound ->
+                        if (input.handle.searchesLoadedRows)
+                            input.labels.loadedNotFound
+                        else
+                            input.labels.notFound
                     case Rejected(val reason) -> input.labels.error(reason)
                 }
-                case None -> ""
-            }
-        val available =
-            input.enabled &&
-                input.handle.isAttached &&
-                !input.handle.isSubmitting &&
-                !draft.isComposing &&
-                draft.committedText !=
-                ""
-        val caption =
-            if (input.handle.searchesLoadedRows)
-                input.labels.loadedInput
-            else
-                input.labels.input
+            case None -> ""
+        }
+        val available = input.enabled &&
+            input.handle.isAttached &&
+            !input.handle.isSubmitting &&
+            !draft.isComposing &&
+            draft.committedText !=
+            ""
+        val caption = if (input.handle.searchesLoadedRows)
+            input.labels.loadedInput
+        else
+            input.labels.input
         return column {
             add(
                 findRow {
@@ -124,11 +113,10 @@ public class GridFind public constructor(
                             theme = input.theme
                             focus = input.focus
                             placeholder = caption
-                            semantics =
-                                ComponentSemantics(
-                                    name = Some(caption),
-                                    automationId = Some("grid-find-input")
-                                )
+                            semantics = ComponentSemantics(
+                                name = Some(caption),
+                                automationId = Some("grid-find-input")
+                            )
                             onSubmit = { _ -> this @GridFind.find(false) }
                         }
                     ) { grow = 1.0 }
@@ -138,8 +126,9 @@ public class GridFind public constructor(
                             fonts = input.fonts
                             theme = input.theme
                             variant = ButtonVariant.Outline
-                            semantics =
-                                ComponentSemantics(automationId = Some("grid-find-previous"))
+                            semantics = ComponentSemantics(
+                                automationId = Some("grid-find-previous")
+                            )
                         }
                     )
                     add(
@@ -177,8 +166,17 @@ public class GridFindBuilder internal constructor() {
     public var focus: FocusOptions = FocusOptions()
     public var onResult: (GridFindResult) -> Unit = { _ -> Unit }
     public var key: ViewKey = ViewKey.Position
-    internal fun snapshot(handle: DataGridHandle): GridFindProps =
-        GridFindProps(handle, enabled, matchCase, wrap, labels, fonts, theme, focus, onResult)
+    internal fun snapshot(handle: DataGridHandle): GridFindProps = GridFindProps(
+        handle,
+        enabled,
+        matchCase,
+        wrap,
+        labels,
+        fonts,
+        theme,
+        focus,
+        onResult
+    )
 }
 
 public fun gridFind(handle: DataGridHandle, configure: GridFindBuilder.() -> Unit = {}): View {

@@ -22,7 +22,7 @@ internal class GridGroupedRows<Row>(
     private val totals: GridTotals,
     includeGroups: Boolean = true,
     private val includeRecords: Boolean = true
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val segments = ArrayList<GridGroupSegment>()
     private val ends = ArrayList<Long>()
     private val positions = HashMap<ViewKey, Long>()
@@ -30,11 +30,12 @@ internal class GridGroupedRows<Row>(
     private var length = 0L
     init {
         val pending = ArrayList<GridGroupVisit>()
-        for (at in 0L ..< roots.size)
+        for (at in 0L..<roots.size)
             pending.add(GridGroupVisit.Group(roots[roots.size - at - 1L]))
         while (pending.size > 0L)
             when (pending.removeAt(pending.size - 1L)) {
                 case Subtotal(val index) -> appendTotal(index)
+
                 case Group(val index) -> {
                     val group = groups.descriptions[index]
                     val key = GridRowKey.Group(group.path)
@@ -42,13 +43,11 @@ internal class GridGroupedRows<Row>(
                         positions.put(key.viewKey, length)
                         append(GridGroupSegment.Header(index), 1L)
                     }
-                    if (
-                        (!includeRecords && groups.order.children[index].size == 0L) ||
-                            !expanded.contains(key)
+                    if ((!includeRecords && groups.order.children[index].size == 0L) ||
+                        !expanded.contains(key)
                     )
                         continue
-                    if (totals.placement == GridTotalPlacement.Before)
-                        appendTotal(index)
+                    if (totals.placement == GridTotalPlacement.Before) appendTotal(index)
                     if (totals.placement == GridTotalPlacement.After)
                         pending.add(GridGroupVisit.Subtotal(index))
                     val children = groups.order.children[index]
@@ -57,7 +56,7 @@ internal class GridGroupedRows<Row>(
                         records.add(GridGroupRecordRange(start, group.count, length))
                         append(GridGroupSegment.Records(index, start, group.count), group.count)
                     } else
-                        for (at in 0L ..< children.size)
+                        for (at in 0L..<children.size)
                             pending.add(GridGroupVisit.Group(children[children.size - at - 1L]))
                 }
             }
@@ -71,12 +70,11 @@ internal class GridGroupedRows<Row>(
     }
     private fun appendTotal(index: Long) {
         val group = groups.descriptions[index]
-        val total =
-            GridTotalRow(
-                GridTotalKey.Group(group.path),
-                f"${group.label} ${totals.label}",
-                group.aggregates
-            )
+        val total = GridTotalRow(
+            GridTotalKey.Group(group.path),
+            f"${group.label} ${totals.label}",
+            group.aggregates
+        )
         positions.put(GridRowKey.Total(total.key).viewKey, length)
         append(GridGroupSegment.Subtotal(total), 1L)
     }
@@ -86,16 +84,9 @@ internal class GridGroupedRows<Row>(
         var right = ends.size
         while (left < right) {
             val middle = left + (right - left) / 2L
-            if (ends[middle] <= index)
-                left = middle + 1L
-            else
-                right = middle
+            if (ends[middle] <= index) left = middle + 1L else right = middle
         }
-        val start =
-            if (left == 0L)
-                0L
-            else
-                ends[left - 1L]
+        val start = if (left == 0L) 0L else ends[left - 1L]
         return (segments[left], index - start)
     }
     public override fun infoAt(index: Long): GridRowInfo {
@@ -103,9 +94,11 @@ internal class GridGroupedRows<Row>(
         return when (segment) {
             case Header(val group) -> GridRowInfo.Group(groups.descriptions[group])
             case Subtotal(val total) -> GridRowInfo.Total(total)
-            case Records(_, val start, _) -> GridRowInfo.Data(
-                groups.order.rows.keyAt(start + offset)
-            )
+            case Records(_, val start, _) ->
+                GridRowInfo
+                    .Data(
+                        groups.order.rows.keyAt(start + offset)
+                    )
         }
     }
     public override fun hierarchyAt(index: Long): GridRowHierarchy? {
@@ -127,15 +120,19 @@ internal class GridGroupedRows<Row>(
                     )
                 )
             }
-            case Subtotal(val total) -> when (total.key) {
-                case Group(val path) -> Some(
-                    GridRowHierarchy(path.parts.size, Some(GridRowKey.Group(path)))
+
+            case Subtotal(val total) ->
+                when (total.key) {
+                    case Group(val path) ->
+                        Some(
+                            GridRowHierarchy(path.parts.size, Some(GridRowKey.Group(path)))
+                        )
+                    else -> None
+                }
+            case Records(val group, _, _) ->
+                Some(
+                    gridGroupMemberHierarchy(groups.descriptions[group])
                 )
-                else -> None
-            }
-            case Records(val group, _, _) -> Some(
-                gridGroupMemberHierarchy(groups.descriptions[group])
-            )
         }
     }
     public override fun keyAt(index: Long): ViewKey = rowKeyAt(index).viewKey
@@ -144,10 +141,12 @@ internal class GridGroupedRows<Row>(
         return when (segment) {
             case Header(val group) -> GridRow.Group(groups.descriptions[group])
             case Subtotal(val total) -> GridRow.Total(total)
-            case Records(_, val start, _) -> GridRow.Data(
-                groups.order.rows.rowAt(start + offset),
-                groups.order.rows.keyAt(start + offset)
-            )
+            case Records(_, val start, _) ->
+                GridRow
+                    .Data(
+                        groups.order.rows.rowAt(start + offset),
+                        groups.order.rows.keyAt(start + offset)
+                    )
         }
     }
     public override fun indexOfKey(key: ViewKey): Long? {
@@ -161,13 +160,9 @@ internal class GridGroupedRows<Row>(
         var right = records.size
         while (left < right) {
             val middle = left + (right - left) / 2L
-            if (records[middle].start <= index)
-                left = middle + 1L
-            else
-                right = middle
+            if (records[middle].start <= index) left = middle + 1L else right = middle
         }
-        if (left == 0L)
-            return None
+        if (left == 0L) return None
         val range = records[left - 1L]
         return if (index - range.start < range.count)
             Some(range.position + (index - range.start))
@@ -176,13 +171,15 @@ internal class GridGroupedRows<Row>(
     }
 }
 
-private fun gridGroupMemberHierarchy(group: GridGroupRow): GridRowHierarchy =
-    GridRowHierarchy(group.path.parts.size, Some(GridRowKey.Group(group.path)))
+private fun gridGroupMemberHierarchy(group: GridGroupRow): GridRowHierarchy = GridRowHierarchy(
+    group.path.parts.size,
+    Some(GridRowKey.Group(group.path))
+)
 
 internal class GridGroupedDataRows<Row>(
     private val source: TableSource<Row>,
     private val groups: GridGrouped<Row>
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val data = GridDataRows(source)
     public override val count: Long get() = source.count
     public override fun keyAt(index: Long): ViewKey = data.keyAt(index)

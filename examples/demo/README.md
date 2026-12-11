@@ -28,11 +28,11 @@
 ~/.scoop/bin/scoop fmt examples/demo
 ~/.scoop/bin/scoop check examples/demo --tests --release
 ~/.scoop/bin/scoop test examples/demo --release
-~/.scoop/bin/scoop run examples/demo --release -- --assets "$PWD/examples/demo/assets"
+~/.scoop/bin/scoop run --example demo --release -- --assets "$PWD/examples/demo/assets"
 ~/.scoop/bin/scoop bundle examples/demo --format app --output-dir "$PWD/dist"
 ```
 
-macOS 入口在附着窗口前调用 Surface 的 FPS 诊断配置。以 `SCOOP_SURFACE_FPS=1 scoop run examples/demo --release -- --assets "$PWD/examples/demo/assets"` 启动时，stderr 输出 Metal 实际呈现帧率。默认关闭；静止窗口没有周期输出，样本的 `start`／`end` 可用于排除跨过静止期的区间。
+macOS 入口在附着窗口前调用 Surface 的 FPS 诊断配置。以 `SCOOP_SURFACE_FPS=1 scoop run --example demo --release -- --assets "$PWD/examples/demo/assets"` 启动时，stderr 输出 Metal 实际呈现帧率。默认关闭；静止窗口没有周期输出，样本的 `start`／`end` 可用于排除跨过静止期的区间。
 
 2026-11-23 使用同一 Performance 页面完成滚动优化后的旧新版交替测量：60 Hz 本机常速约 44 → 60 FPS，十万行高速约 19 → 44.5–47.7 FPS。环境、滚动速度、分配量与剩余开销见 [性能记录](../../docs/PERFORMANCE.md)。
 

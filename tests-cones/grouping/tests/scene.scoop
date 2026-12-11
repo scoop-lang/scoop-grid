@@ -1,4 +1,4 @@
-package scoop.grid.tests.grouping
+package scoop.tests.grid.grouping
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -6,9 +6,10 @@ import scoop.surface.FrameSubmission
 import scoop.test.*
 import scoop.ui.*
 
-internal class GroupingScene(private val probe: GroupingProbe, scope: ComponentScope): Component(
-    scope
-) {
+internal class GroupingScene(private val probe: GroupingProbe, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
     public override fun render(): View {
         val probe = this.probe
         return element(
@@ -23,18 +24,15 @@ internal class GroupingScene(private val probe: GroupingProbe, scope: ComponentS
                     width = Some(620.0)
                     height = 570.0
                     rowHeight = 44.0
-                    rowSizing =
-                        GridRowSizing.Explicit {
-                            row ->
+                    rowSizing = GridRowSizing
+                        .Explicit { row ->
                             assertTrue(row.index >= 0L && row.index < 1000L)
                             44.0
                         }
-                    columnSpans =
-                        Some {
-                            row ->
-                            assertTrue(row.amount > 0L);
-                            []
-                        }
+                    columnSpans = Some { row ->
+                        assertTrue(row.amount > 0L);
+                        []
+                    }
                     handle = Some(probe.handle)
                     enabled = probe.enabled.value
                 },
@@ -56,7 +54,7 @@ private class GroupingLayoutProps(
 private class GroupingLayout(
     private val props: Props<GroupingLayoutProps>,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     init {
         props.value.probe.frame = Some(scope)
     }
@@ -74,16 +72,16 @@ private class GroupingLayout(
     public override fun scene(context: SceneContext, value: Unit) {
         val input = props.value
         context.children()
-        context.onFrameComplete {
-            frame -> if (
-                frame.submission ==
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission ==
                     FrameSubmission.Accepted &&
                     input.result ===
                     input.probe.model.result &&
                     input.enabled ==
                     input.probe.enabled.value
-            )
-                input.probe.accepted()
-        }
+                )
+                    input.probe.accepted()
+            }
     }
 }

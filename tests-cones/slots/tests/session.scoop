@@ -1,4 +1,4 @@
-package scoop.grid.tests.slots
+package scoop.tests.grid.slots
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -20,9 +20,8 @@ private class GridSlotsWindowTest {
         val probe = SlotsProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertEquals(2, probe.queries)
@@ -41,18 +40,16 @@ private fun reportSlotsFailure(error: Throwable) {
     if (error is ResourceUseException) {
         reportSlotsFailure(error.primaryFailure)
         reportSlotsFailure(error.cleanupFailure)
-    } else
-        if (error is AssertionFailure) {
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        } else
-            if (error is Exception) {
-                error.printStackTrace()
-            }
+    } else if (error is AssertionFailure) {
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    } else if (error is Exception) {
+        error.printStackTrace()
+    }
 }
 
-internal class SlotsProbe: Closeable {
+internal class SlotsProbe : Closeable {
     val handle = DataGridHandle()
     val scroll = ScrollState()
     val toolbarFocus = FocusHandle()
@@ -73,10 +70,9 @@ internal class SlotsProbe: Closeable {
     var toolbarClicks = 0
     var footerClicks = 0
     var retries = 0
-    val records =
-        TableRows(
-            Array<TableRecord<Long>>(100L) { index -> TableRecord(ViewKey.Number(index), index) }
-        )
+    val records = TableRows(
+        Array<TableRecord<Long>>(100L) { index -> TableRecord(ViewKey.Number(index), index) }
+    )
     val model = DataGridState(records, columns(), onQueryChange = Some { _ -> queries += 1 })
     var rows: GridRowSource<Long>? = None
     var scrollBefore = Point(0.0, 0.0)
@@ -102,12 +98,12 @@ internal class SlotsProbe: Closeable {
     var finished = false
     private val retained = ArrayList<NativeNode>()
     val focused: Boolean get() = activeOptions?.focus?.hasFocus ?: false
-    val diagnostic: String get() =
-        f"slots phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${focused}, pending=${
-            handle.isPending
-        }, rows=${model.result.rows.count}, queries=${queries}, submissions=${
-            submissions
-        }, toolbarFocus=${toolbarFocus.hasFocus}, cellFocus=${
+    val diagnostic: String
+        get() = f"slots phase=${phase}, waiting=${waiting}, retry=${retry}, focus=${
+            focused
+        }, pending=${handle.isPending}, rows=${model.result.rows.count}, queries=${
+            queries
+        }, submissions=${submissions}, toolbarFocus=${toolbarFocus.hasFocus}, cellFocus=${
             handle.focusedCell == Some(address(2L))
         }, editing=${handle.editingCell == Some(address(2L))}, error=${
             handle.editError ?: "none"
@@ -124,22 +120,19 @@ internal class SlotsProbe: Closeable {
                 { value -> value },
                 gridLongValues(),
                 TableColumnSize(GridTrack.Fixed(160.0)),
-                edit =
-                    Some(
-                        gridEdit<Long, Long>(
-                            {
-                                value ->
-                                val editor = gridLongEditor(value)
-                                probe.editor = Some(editor)
-                                SlotsEditor(editor, probe)
-                            },
-                            {
-                                _, completion ->
-                                probe.submissions += 1
-                                probe.pending = Some(completion)
-                            }
-                        )
+                edit = Some(
+                    gridEdit<Long, Long>(
+                        { value ->
+                            val editor = gridLongEditor(value)
+                            probe.editor = Some(editor)
+                            SlotsEditor(editor, probe)
+                        },
+                        { _, completion ->
+                            probe.submissions += 1
+                            probe.pending = Some(completion)
+                        }
                     )
+                )
             ),
             gridColumn<Long, Long>(
                 GridColumnId("other"),
@@ -150,17 +143,20 @@ internal class SlotsProbe: Closeable {
             )
         ]
     }
-    fun address(row: Long): GridCellAddress =
-        GridCellAddress(ViewKey.Number(row), GridColumnId("value"))
+    fun address(row: Long): GridCellAddress = GridCellAddress(
+        ViewKey.Number(row),
+        GridColumnId("value")
+    )
     fun event(host: UiHost, application: ActiveApplication, event: ApplicationEvent) {
         when (event) {
             case Resumed -> {
                 active = Some(application)
-                application.setControlFlow(
-                    ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
-                )
-                val native =
-                    application.createWindow(
+                application
+                    .setControlFlow(
+                        ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
+                    )
+                val native = application
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid view slots"
                             size = LogicalSize(640.0, 360.0)
@@ -170,35 +166,35 @@ internal class SlotsProbe: Closeable {
                 ui = host.attach(native, { scope -> SlotsScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> {
-                                    view = Some(pointer)
-                                    root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) -> {
+                                        view = Some(pointer)
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                    }
                                 }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(application.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(application.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
             case NewEvents(StartCause.Deadline) -> fail(Some(diagnostic))
             else -> {}
         }
     }
     fun accepted() {
-        if (finished || waiting || !(window?.isFocused ?: false))
-            return
+        if (finished || waiting || !(window?.isFocused ?: false)) return
         when (calls) {
             case None -> return
             case Some(_) -> {}
@@ -218,8 +214,9 @@ internal class SlotsProbe: Closeable {
         retained.add(node)
         return node
     }
-    fun named(id: String): NativeNode =
-        keep(root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}")))
+    fun named(id: String): NativeNode = keep(
+        root!!.find(id) ?: fail(Some(f"missing ${id} at ${phase}"))
+    )
     fun currentTable(): NativeNode {
         @Unsafe
         {
@@ -248,7 +245,7 @@ internal class SlotsProbe: Closeable {
 private class SlotsEditor(
     private val editor: GridTextEditor<Long>,
     private val probe: SlotsProbe
-): GridEditor<Long> {
+) : GridEditor<Long> {
     public override val composing: Boolean get() = editor.composing
     public override fun candidate(): GridCandidate<Long> = editor.candidate()
     public override fun importText(text: String): String? = editor.importText(text)

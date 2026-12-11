@@ -9,7 +9,7 @@ import scoop.ui.component.TableSource
 public class GridCellRange public constructor(
     public val anchor: GridCellAddress,
     public val end: GridCellAddress
-): Equals<GridCellRange> {
+) : Equals<GridCellRange> {
     init {
         gridRequire(
             anchor.row.dataKey !=
@@ -19,8 +19,10 @@ public class GridCellRange public constructor(
             "cell ranges require explicit row keys"
         )
     }
-    public override operator fun equals(other: GridCellRange): Boolean =
-        anchor == other.anchor && end == other.end
+    public override operator fun equals(other: GridCellRange): Boolean = anchor ==
+        other.anchor &&
+        end ==
+        other.end
 }
 
 internal struct GridCellRangeBounds(
@@ -29,16 +31,21 @@ internal struct GridCellRangeBounds(
     val firstColumn: Long,
     val lastColumn: Long
 ) {
-    fun contains(row: Long, column: Long): Boolean =
-        row >= firstRow && row <= lastRow && column >= firstColumn && column <= lastColumn
-    fun intersects(row: Long, column: Long, span: Long): Boolean =
-        row >=
-            firstRow &&
-            row <=
-            lastRow &&
-            column <=
-            lastColumn &&
-            (column >= firstColumn || firstColumn - column < span)
+    fun contains(row: Long, column: Long): Boolean = row >=
+        firstRow &&
+        row <=
+        lastRow &&
+        column >=
+        firstColumn &&
+        column <=
+        lastColumn
+    fun intersects(row: Long, column: Long, span: Long): Boolean = row >=
+        firstRow &&
+        row <=
+        lastRow &&
+        column <=
+        lastColumn &&
+        (column >= firstColumn || firstColumn - column < span)
 }
 
 internal fun <Row> gridCellRangeBounds(
@@ -46,8 +53,7 @@ internal fun <Row> gridCellRangeBounds(
     rows: GridRowSource<Row>,
     columns: GridSpanColumns
 ): GridCellRangeBounds? {
-    if (!range.anchor.row.hasCells || !range.end.row.hasCells)
-        return None
+    if (!range.anchor.row.hasCells || !range.end.row.hasCells) return None
     val firstRow = rows.indexOfKey(range.anchor.row) ?: return None
     val lastRow = rows.indexOfKey(range.end.row) ?: return None
     val firstColumn = columns.indexOf(range.anchor.column) ?: return None
@@ -64,13 +70,10 @@ internal fun <Row> gridCellRangeBounds(
 
 /** Only needed when an active range must survive a new immutable result. */
 internal fun <Row> gridSameCellRows(left: TableSource<Row>, right: TableSource<Row>): Boolean {
-    if (left === right)
-        return true
-    if (left.count != right.count)
-        return false
-    for (index in 0L ..< left.count)
-        if (left.keyAt(index) != right.keyAt(index))
-            return false
+    if (left === right) return true
+    if (left.count != right.count) return false
+    for (index in 0L..<left.count)
+        if (left.keyAt(index) != right.keyAt(index)) return false
     return true
 }
 
@@ -78,14 +81,11 @@ internal fun gridSameCellColumns(
     left: Array<GridColumnState>,
     right: Array<GridColumnState>
 ): Boolean {
-    if (left === right)
-        return true
+    if (left === right) return true
     val before = GridSpanColumns(left)
     val after = GridSpanColumns(right)
-    if (before.count != after.count)
-        return false
-    for (index in 0L ..< before.count)
-        if (before.idAt(index) != after.idAt(index))
-            return false
+    if (before.count != after.count) return false
+    for (index in 0L..<before.count)
+        if (before.idAt(index) != after.idAt(index)) return false
     return true
 }

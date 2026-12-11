@@ -1,4 +1,4 @@
-package scoop.grid.tests.slots
+package scoop.tests.grid.slots
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -34,11 +34,12 @@ internal fun SlotsProbe.inspect(tag: Int) {
             assertEquals(100L, table!!.trait(5))
             assertFalse(busy())
         }
+
         case 1 -> {
             retry = handle.focusedCell != Some(address(40L)) || handle.isPending
-            if (!retry)
-                cell = Some(keep(table!!.cell(40L, 0L)!!))
+            if (!retry) cell = Some(keep(table!!.cell(40L, 0L)!!))
         }
+
         case 2 -> {
             retry = !focused
             if (!retry) {
@@ -47,21 +48,25 @@ internal fun SlotsProbe.inspect(tag: Int) {
                 assertTrue(scrollBefore.y > 0.0)
             }
         }
+
         case 3 -> {
             toolbar = Some(named("slot-toolbar"))
             bounds(toolbar!!, 0.0, 0.0, 640.0, 40.0)
             bounds(header!!, 0.0, 40.0, 160.0, 32.0)
         }
+
         case 4 -> {
             footer = Some(named("slot-footer"))
             bounds(footer!!, 0.0, 288.0, 640.0, 32.0)
             assertTrue(toolbar!!.same(named("slot-toolbar")))
         }
+
         case 5 -> {
             status = Some(named("slot-loading"))
             bounds(header!!, 0.0, 64.0, 160.0, 32.0)
             assertTrue(busy())
         }
+
         case 6 -> {
             assertFalse(status!!.flag(0))
             status = Some(named("slot-error"))
@@ -69,16 +74,19 @@ internal fun SlotsProbe.inspect(tag: Int) {
             bounds(header!!, 0.0, 72.0, 160.0, 32.0)
             assertFalse(busy())
         }
+
         case 7 -> {
             assertFalse(status!!.flag(0))
             status = Some(named("slot-loading"))
             assertTrue(busy())
         }
+
         case 8 -> {
             assertFalse(status!!.flag(0))
             assertFalse(busy())
             bounds(header!!, 0.0, 40.0, 160.0, 32.0)
         }
+
         case 9 -> {
             assertEquals(1, toolbarClicks)
             assertEquals(None, handle.editingCell)
@@ -86,42 +94,51 @@ internal fun SlotsProbe.inspect(tag: Int) {
             assertTrue(toolbar!!.flag(1))
             assertTrue(footer!!.flag(1))
         }
+
         case 10 -> {
             assertFalse(footer!!.flag(0))
             status = Some(named("slot-error"))
             assertTrue(status!!.flag(1))
             assertFalse(table!!.flag(1))
         }
+
         case 11 -> assertEquals(1, retries)
+
         case 12 -> {
             assertFalse(status!!.flag(0))
             assertTrue(table!!.flag(1))
             assertTrue(table!!.same(currentTable()))
             bounds(header!!, 0.0, 40.0, 160.0, 32.0)
         }
+
         case 13 -> {
             assertEquals(0L, table!!.trait(5))
             empty = Some(named("slot-empty"))
             bounds(empty!!, 230.0, 176.0, 180.0, 40.0)
             assertTrue(toolbar!!.same(named("slot-toolbar")))
         }
+
         case 14 -> {
             assertFalse(empty!!.flag(0))
             status = Some(named("slot-loading"))
             assertTrue(busy())
             assertEquals(0L, model.result.rows.count)
         }
+
         case 15 -> {
             assertFalse(status!!.flag(0))
             assertFalse(empty!!.same(named("slot-empty")))
             empty = Some(named("slot-empty"))
         }
+
         case 16 -> assertEquals(100L, model.result.rows.count)
+
         case 17 -> {
             assertFalse(empty!!.flag(0))
             assertEquals(100L, table!!.trait(5))
             assertEquals(2, queries)
         }
+
         case 18 -> {
             assertFalse(toolbar!!.flag(0))
             footer = Some(named("slot-footer"))
@@ -129,40 +146,48 @@ internal fun SlotsProbe.inspect(tag: Int) {
             bounds(header!!, 480.0, 0.0, 160.0, 32.0)
             bounds(footer!!, 0.0, 288.0, 640.0, 32.0)
         }
+
         case 19 -> {
             assertTrue(resize!!.same(named("grid-resize-value")))
             assertTrue(resize!!.text(0, Some("Resize:Value")))
         }
+
         case 20 -> {
             toolbar = Some(named("slot-toolbar"))
             bounds(toolbar!!, 0.0, 0.0, 640.0, 40.0)
             bounds(footer!!, 0.0, 40.0, 640.0, 32.0)
             assertTrue(table!!.same(currentTable()))
         }
+
         case 21 -> {
             assertEquals(0.0, scroll.viewport.height)
             assertFalse(header!!.flag(4))
             assertEquals(None, handle.focusedCell)
         }
+
         case 22 -> {
             assertEquals(0.0, scroll.viewport.height)
             assertFalse(header!!.flag(4))
             assertEquals(None, handle.focusedCell)
         }
+
         case 23 -> {
             assertFalse(toolbar!!.flag(0))
             assertFalse(footer!!.flag(0))
             bounds(header!!, 0.0, 0.0, 160.0, 32.0)
             assertFalse(header!!.flag(4))
         }
+
         case 24 -> retry = handle.focusedCell != Some(address(2L)) || handle.isPending
         case 25 -> retry = !focused
+
         case 26 -> {
             assertTrue(focused)
             assertEquals("bad", editor!!.state.text)
             toolbar = Some(named("slot-toolbar"))
             footer = Some(named("slot-footer"))
         }
+
         case 27 -> {
             retry = !focused
             if (!retry) {
@@ -173,12 +198,14 @@ internal fun SlotsProbe.inspect(tag: Int) {
                 assertEquals(0, submissions)
             }
         }
+
         case 28 -> {
             assertTrue(handle.isSubmitting)
             assertTrue(activeOptions!!.submitting)
             assertTrue(named("grid-editor-message").text(1, Some("正在保存…")))
             originalEditor = editor
         }
+
         case 29 -> {
             assertTrue(handle.isSubmitting)
             assertTrue(pending!!.isActive)
@@ -186,11 +213,13 @@ internal fun SlotsProbe.inspect(tag: Int) {
             assertEquals("3", editor!!.state.text)
             assertTrue(busy())
         }
+
         case 30 -> {
             assertEquals(1, footerClicks)
             assertEquals(1, submissions)
             assertTrue(handle.isSubmitting)
         }
+
         case 31 -> {
             retry = !focused
             if (!retry) {
@@ -199,6 +228,7 @@ internal fun SlotsProbe.inspect(tag: Int) {
                 assertEquals(Some("Info:Remote failure"), activeOptions!!.error)
             }
         }
+
         case 32 -> {
             assertFalse(handle.isAttached)
             assertFalse(table!!.flag(0))
@@ -207,6 +237,7 @@ internal fun SlotsProbe.inspect(tag: Int) {
             assertFalse(footer!!.flag(0))
             assertFalse(pending!!.isActive)
         }
+
         else -> fail(Some("unexpected slots phase"))
     }
 }
@@ -222,10 +253,12 @@ internal fun SlotsProbe.completed(tag: Int, result: Int) {
     phase += 1
     when (phase) {
         case 1 -> assertTrue(handle.focusCell(address(40L)))
+
         case 2 -> {
             assertTrue(handle.beginEdit(address(40L)))
             editor!!.state.replaceAll("bad")
         }
+
         case 3 -> toolbarShown.value = true
         case 4 -> footerShown.value = true
         case 5 -> loading.value = true
@@ -233,65 +266,81 @@ internal fun SlotsProbe.completed(tag: Int, result: Int) {
         case 7 -> failed.value = false
         case 8 -> loading.value = false
         case 9 -> enabled.value = false
+
         case 10 -> {
             failed.value = true
             footerShown.value = false
         }
+
         case 13 -> model.setQuery(GridQuery(quickFilter = "no matching value"))
         case 14 -> loading.value = true
         case 15 -> loading.value = false
+
         case 18 -> {
             toolbarShown.value = false
             footerShown.value = true
             direction.value = LayoutDirection.Rtl
         }
-        case 19 -> labels.value =
-            GridLabels(
+
+        case 19 ->
+            labels.value = GridLabels(
                 resizeColumn = { title -> f"Resize:${title}" },
                 error = { text -> f"Info:${text}" }
             )
+
         case 20 -> {
             toolbarShown.value = true
             height.value = 72.0
         }
+
         case 23 -> {
             height.value = 320.0
             toolbarShown.value = false
             footerShown.value = false
             direction.value = LayoutDirection.Ltr
         }
+
         case 24 -> assertTrue(handle.focusCell(address(2L)))
+
         case 25 -> {
             assertTrue(handle.beginEdit(address(2L)))
             editor!!.state.replaceAll("bad")
         }
+
         case 26 -> {
             toolbarShown.value = true
             footerShown.value = true
         }
+
         case 27 -> assertTrue(toolbarFocus.requestFocus())
+
         case 28 -> {
             assertTrue(handle.cancelEdit())
             assertTrue(handle.beginEdit(address(2L)))
             editor!!.state.replaceAll("3")
             assertEquals(GridEditAttempt.Pending, handle.commitEdit())
         }
+
         case 29 -> loading.value = true
+
         case 31 -> {
             assertTrue(pending!!.reject("Remote failure"))
             loading.value = false
         }
+
         case 32 -> {
             ui!!.close()
             waiting = true
             calls!!.post(root!!, phase, 20)
             return
         }
+
         case 33 -> {
             finished = true
             active!!.requestExit()
             return
         }
+
         else -> {}
     }
     frame!!.requestFrame()

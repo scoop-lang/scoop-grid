@@ -1,4 +1,4 @@
-package scoop.grid.tests.filters
+package scoop.tests.grid.filters
 
 import scoop.datetime.LocalDate
 import scoop.grid.*
@@ -13,37 +13,27 @@ internal class FilterRow(val index: Long, val name: String, val amount: Long) {
 internal class FilterRows(
     val revision: Int = 0,
     private val changed: FilterRow? = None
-): TableSource<FilterRow> {
+) : TableSource<FilterRow> {
     public override val count: Long get() = 10000L
     public override fun keyAt(index: Long): ViewKey = ViewKey.Number(index)
-    public override fun indexOfKey(key: ViewKey): Long? =
-        when (key) {
-            case Number(val index) -> if (index >= 0L && index < count)
-                Some(index)
-            else
-                None
-            else -> None
-        }
+    public override fun indexOfKey(key: ViewKey): Long? = when (key) {
+        case Number(val index) -> if (index >= 0L && index < count) Some(index) else None
+        else -> None
+    }
     public override fun rowAt(index: Long): FilterRow {
-        if (changed?.index == Some(index))
-            return changed!!
-        val group =
-            if (index % 2L == 0L)
-                "alpha"
-            else
-                "beta"
+        if (changed?.index == Some(index)) return changed!!
+        val group = if (index % 2L == 0L) "alpha" else "beta"
         return FilterRow(index, f"row ${group} ${revision}", 9007199254740992L + index)
     }
     fun replacing(row: FilterRow): FilterRows = FilterRows(revision, Some(row))
 }
 
-internal fun initialFilterQuery(): GridQuery =
-    GridQuery(
-        [GridSort(GridColumnId("amount"))],
-        GridFilter.Column(GridColumnId("tag"), GridCondition.In([])),
-        "row",
-        GridPagination.Page(0L, 5L)
-    )
+internal fun initialFilterQuery(): GridQuery = GridQuery(
+    [GridSort(GridColumnId("amount"))],
+    GridFilter.Column(GridColumnId("tag"), GridCondition.In([])),
+    "row",
+    GridPagination.Page(0L, 5L)
+)
 
 internal fun filterColumns(probe: FilterProbe): Array<GridColumn<FilterRow>> {
     val longs = gridLongValues()
@@ -59,18 +49,16 @@ internal fun filterColumns(probe: FilterProbe): Array<GridColumn<FilterRow>> {
             "Amount",
             { row -> row.amount },
             longs,
-            edit =
-                Some(
-                    gridEdit<FilterRow, Long>(
-                        {
-                            value ->
-                            val editor = gridLongEditor(value)
-                            probe.editor = Some(editor)
-                            editor
-                        },
-                        { change, completion -> probe.save(change, completion) }
-                    )
+            edit = Some(
+                gridEdit<FilterRow, Long>(
+                    { value ->
+                        val editor = gridLongEditor(value)
+                        probe.editor = Some(editor)
+                        editor
+                    },
+                    { change, completion -> probe.save(change, completion) }
                 )
+            )
         ),
         gridColumn<FilterRow, Boolean>(
             GridColumnId("enabled"),
@@ -90,16 +78,10 @@ internal fun filterColumns(probe: FilterProbe): Array<GridColumn<FilterRow>> {
             { row -> row.index },
             GridValues(
                 GridValueKind.Integer,
-                {
-                    value -> if (value < 2L)
-                        "同名"
-                    else
-                        f"值 ${value}"
-                },
+                { value -> if (value < 2L) "同名" else f"值 ${value}" },
                 longs.compare,
                 longs.literal,
-                {
-                    value ->
+                { value ->
                     probe.encodings += 1L;
                     GridLiteral.Integer(value)
                 }

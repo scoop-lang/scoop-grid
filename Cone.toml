@@ -29,3 +29,118 @@ path = "src"
 
 [[test.sources]]
 path = "tests"
+
+[[examples]]
+path = "examples/basic"
+
+
+[[examples]]
+path = "examples/demo"
+
+
+[[examples]]
+path = "examples/details"
+
+
+[[examples]]
+path = "examples/editors"
+
+
+[[examples]]
+path = "examples/external"
+
+
+[[examples]]
+path = "examples/pivot"
+
+
+[[examples]]
+path = "examples/tree"
+
+[[test-cones]]
+path = "tests-cones/accessibility"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/aggregation"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/columns"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/controls"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/details"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/external"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/filters"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/grouping"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/groups"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/heights"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/performance"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/pinned"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/pivot"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/query"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/query-controls"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/range"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/selection"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/sizing"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/slots"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/spans"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/tree"
+when = { os = "darwin" }
+
+[[test-cones]]
+path = "tests-cones/window"
+when = { os = "darwin" }

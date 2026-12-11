@@ -1,4 +1,4 @@
-package scoop.grid.examples.pivot
+package scoop.examples.grid.pivot
 
 import scoop.grid.*
 import scoop.graphics.*
@@ -20,130 +20,113 @@ private struct Sale(
     val orders: Long
 )
 
-private class PivotExample(scope: ComponentScope): Component(scope) {
+private class PivotExample(scope: ComponentScope) : Component(scope) {
     private val handle = DataGridHandle()
-    private val rows =
-        TableRows(
-            Array<TableRecord<Sale>>(36L) {
-                at ->
-                val season = at % 6L
-                TableRecord(
-                    ViewKey.Number(at),
-                    Sale(
-                        ["华东", "华北", "华南"][at / 12L],
-                        if (at % 12L < 6L)
-                            "直销"
-                        else
-                            "渠道",
-                        2025L + season / 3L,
-                        season % 3L + 1L,
-                        (at + 1L) * 1200L,
-                        at % 7L + 1L
-                    )
+    private val rows = TableRows(
+        Array<TableRecord<Sale>>(36L) { at ->
+            val season = at % 6L
+            TableRecord(
+                ViewKey.Number(at),
+                Sale(
+                    ["华东", "华北", "华南"][at / 12L],
+                    if (at % 12L < 6L) "直销" else "渠道",
+                    2025L + season / 3L,
+                    season % 3L + 1L,
+                    (at + 1L) * 1200L,
+                    at % 7L + 1L
                 )
-            }
-        )
-    private val model =
-        DataGridState(
-            rows,
-            columns(),
-            GridQuery(
-                grouping = [GridColumnId("region"), GridColumnId("team")],
-                aggregations =
-                    [
-                        GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum")),
-                        GridAggregationSelection(GridColumnId("orders"), GridAggregateId("sum"))
-                    ],
-                totals = GridTotals(GridTotalPlacement.After, "全部销售"),
-                groupTotals = GridTotals(GridTotalPlacement.After, "区域小计"),
-                pivot =
-                    Some(
-                        GridPivot(
-                            [GridSort(GridColumnId("year")), GridSort(GridColumnId("quarter"))]
-                        )
-                    )
-            ),
-            expandedRows = GridExpandedRows(true),
-            rowSelection = GridRowSelectionMode.Multiple
-        )
-    init {
-        model.setColumnState(
-            GridColumnState(
-                GridColumnId(GridColumnKey.PivotLabel),
-                width = Some(230.0),
-                pin = GridPin.Start
             )
-        )
+        }
+    )
+    private val model = DataGridState(
+        rows,
+        columns(),
+        GridQuery(
+            grouping = [GridColumnId("region"), GridColumnId("team")],
+            aggregations = [
+                GridAggregationSelection(GridColumnId("amount"), GridAggregateId("sum")),
+                GridAggregationSelection(GridColumnId("orders"), GridAggregateId("sum"))
+            ],
+            totals = GridTotals(GridTotalPlacement.After, "全部销售"),
+            groupTotals = GridTotals(GridTotalPlacement.After, "区域小计"),
+            pivot = Some(
+                GridPivot(
+                    [GridSort(GridColumnId("year")), GridSort(GridColumnId("quarter"))]
+                )
+            )
+        ),
+        expandedRows = GridExpandedRows(true),
+        rowSelection = GridRowSelectionMode.Multiple
+    )
+    init {
+        model
+            .setColumnState(
+                GridColumnState(
+                    GridColumnId(GridColumnKey.PivotLabel),
+                    width = Some(230.0),
+                    pin = GridPin.Start
+                )
+            )
     }
 
-    private fun columns(): Array<GridColumn<Sale>> =
-        [
-            gridColumn<Sale, String>(
-                GridColumnId("region"),
-                "区域",
-                { row -> row.region },
-                gridTextValues(),
-                groupable = true,
-                pivotable = true
-            ),
-            gridColumn<Sale, String>(
-                GridColumnId("team"),
-                "销售渠道",
-                { row -> row.team },
-                gridTextValues(),
-                groupable = true,
-                pivotable = true
-            ),
-            gridColumn<Sale, Long>(
-                GridColumnId("year"),
-                "年份",
-                { row -> row.year },
-                gridLongValues(),
-                pivotable = true
-            ),
-            gridColumn<Sale, Long>(
-                GridColumnId("quarter"),
-                "季度",
-                { row -> row.quarter },
-                gridLongValues(),
-                pivotable = true
-            ),
-            gridColumn<Sale, Long>(
-                GridColumnId("amount"),
-                "销售额",
-                { row -> row.amount },
-                gridLongValues(),
-                TableColumnSize(GridTrack.Fixed(210.0)),
-                aggregations =
-                    [
-                        gridSumLongAggregation(),
-                        gridAverageLongAggregation(),
-                        gridCountAggregation<Long>()
-                    ]
-            ),
-            gridColumn<Sale, Long>(
-                GridColumnId("orders"),
-                "订单数",
-                { row -> row.orders },
-                gridLongValues(),
-                TableColumnSize(GridTrack.Fixed(200.0)),
-                aggregations = [gridSumLongAggregation()]
-            )
-        ]
+    private fun columns(): Array<GridColumn<Sale>> = [
+        gridColumn<Sale, String>(
+            GridColumnId("region"),
+            "区域",
+            { row -> row.region },
+            gridTextValues(),
+            groupable = true,
+            pivotable = true
+        ),
+        gridColumn<Sale, String>(
+            GridColumnId("team"),
+            "销售渠道",
+            { row -> row.team },
+            gridTextValues(),
+            groupable = true,
+            pivotable = true
+        ),
+        gridColumn<Sale, Long>(
+            GridColumnId("year"),
+            "年份",
+            { row -> row.year },
+            gridLongValues(),
+            pivotable = true
+        ),
+        gridColumn<Sale, Long>(
+            GridColumnId("quarter"),
+            "季度",
+            { row -> row.quarter },
+            gridLongValues(),
+            pivotable = true
+        ),
+        gridColumn<Sale, Long>(
+            GridColumnId("amount"),
+            "销售额",
+            { row -> row.amount },
+            gridLongValues(),
+            TableColumnSize(GridTrack.Fixed(210.0)),
+            aggregations = [
+                gridSumLongAggregation(),
+                gridAverageLongAggregation(),
+                gridCountAggregation<Long>()
+            ]
+        ),
+        gridColumn<Sale, Long>(
+            GridColumnId("orders"),
+            "订单数",
+            { row -> row.orders },
+            gridLongValues(),
+            TableColumnSize(GridTrack.Fixed(200.0)),
+            aggregations = [gridSumLongAggregation()]
+        )
+    ]
     public override fun render(): View {
         val model = this.model
         val handle = this.handle
         val filtered = model.query.filter != GridFilter.All
-        val filterTitle: String =
-            if (filtered)
-                "显示全部区域"
-            else
-                "只看华东"
-        val caption =
-            if (model.pivot != None)
-                "销售透视 · 年份 / 季度"
-            else
-                "原始销售记录"
+        val filterTitle: String = if (filtered) "显示全部区域" else "只看华东"
+        val caption = if (model.pivot != None) "销售透视 · 年份 / 季度" else "原始销售记录"
         val theme = currentThemeSource().read(scope)
         return styled(
             row {
@@ -154,23 +137,27 @@ private class PivotExample(scope: ComponentScope): Component(scope) {
                         row {
                             button(
                                 filterTitle,
-                                onClick =
-                                    {
-                                        model.setQuery(
-                                            model.query.withFilter(
-                                                if (filtered)
-                                                    GridFilter.All
-                                                else
-                                                    GridFilter.Column(
-                                                        GridColumnId("region"),
-                                                        GridCondition.Compare(
-                                                            GridComparison.Equal,
-                                                            GridLiteral.Text("华东")
-                                                        )
-                                                    )
-                                            )
+                                onClick = {
+                                    model
+                                        .setQuery(
+                                            model
+                                                .query
+                                                .withFilter(
+                                                    if (filtered)
+                                                        GridFilter.All
+                                                    else
+                                                        GridFilter
+                                                            .Column(
+                                                                GridColumnId("region"),
+                                                                GridCondition
+                                                                    .Compare(
+                                                                        GridComparison.Equal,
+                                                                        GridLiteral.Text("华东")
+                                                                    )
+                                                            )
+                                                )
                                         )
-                                    }
+                                }
                             )
                             button(
                                 "展开全部",
@@ -207,15 +194,14 @@ private class PivotExample(scope: ComponentScope): Component(scope) {
 
 public fun main() {
     context(ThemeSource(shadcnTheme())) {
-        val application =
-            Application(applicationOptions { lastWindowPolicy = LastWindowPolicy.Exit })
-        UiHost(onRootError = { _, error -> throw error }) {
-            host,
-            active,
-            event -> when (event) {
+        val application = Application(
+            applicationOptions { lastWindowPolicy = LastWindowPolicy.Exit }
+        )
+        UiHost(onRootError = { _, error -> throw error }) { host, active, event ->
+            when (event) {
                 case Resumed -> {
-                    val window =
-                        active.createWindow(
+                    val window = active
+                        .createWindow(
                             windowAttributes {
                                 title = "Scoop Grid — Pivot"
                                 size = LogicalSize(1440.0, 900.0)
@@ -223,9 +209,11 @@ public fun main() {
                         )
                     host.attach(window, { scope -> PivotExample(scope) })
                 }
+
                 case Window(_, WindowEvent.CloseRequested) -> active.requestExit()
                 else -> {}
             }
-        }.use { host -> application.run(host) }
+        }
+            .use { host -> application.run(host) }
     }
 }

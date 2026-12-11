@@ -11,30 +11,27 @@ private class GridRangeGeometryTest {
     fun `range hit spans frozen regions and mirrors the physical center`() {
         val rows = GridRowLayout(ItemExtentIndex(20L, ItemExtent.Fixed(32.0)), 1L, 1L, 256.0)
         for (direction in [LayoutDirection.Ltr, LayoutDirection.Rtl]) {
-            val columns =
-                GridColumnLayout([80.0, 100.0, 120.0, 90.0, 60.0], 1L, 4L, 300.0, direction)
+            val columns = GridColumnLayout(
+                [80.0, 100.0, 120.0, 90.0, 60.0],
+                1L,
+                4L,
+                300.0,
+                direction
+            )
             val rtl = direction == LayoutDirection.Rtl
-            val offset =
+            val offset = Point(
+                if (rtl) 110.0 else 40.0,
+                64.0
+            )
+            fun hit(x: Double, y: Double): GridRangeHit? = gridRangeHit(
+                columns,
+                rows,
+                offset,
                 Point(
-                    if (rtl)
-                        110.0
-                    else
-                        40.0,
-                    64.0
+                    if (rtl) 300.0 - x else x,
+                    y
                 )
-            fun hit(x: Double, y: Double): GridRangeHit? =
-                gridRangeHit(
-                    columns,
-                    rows,
-                    offset,
-                    Point(
-                        if (rtl)
-                            300.0 - x
-                        else
-                            x,
-                        y
-                    )
-                )
+            )
             assertEquals(Some(GridRangeHit(0L, 0L)), hit(10.0, 16.0))
             assertEquals(Some(GridRangeHit(3L, 1L)), hit(90.0, 32.0))
             assertEquals(Some(GridRangeHit(5L, 2L)), hit(180.0, 110.0))
@@ -95,38 +92,31 @@ private class GridRangeGeometryTest {
         val zero = Point(0.0, 0.0)
         for (direction in [LayoutDirection.Ltr, LayoutDirection.Rtl]) {
             for (density in [1.0, 1.5]) {
-                val columns =
-                    GridColumnLayout(
-                        [80.0 * density, 400.0 * density, 60.0 * density],
-                        1L,
-                        2L,
-                        300.0 * density,
-                        direction
-                    )
-                val rows =
-                    GridRowLayout(
-                        ItemExtentIndex(20L, ItemExtent.Fixed(32.0 * density)),
-                        1L,
-                        1L,
-                        256.0 * density
-                    )
-                val left =
-                    if (direction == LayoutDirection.Ltr)
-                        80.0
-                    else
-                        60.0
+                val columns = GridColumnLayout(
+                    [80.0 * density, 400.0 * density, 60.0 * density],
+                    1L,
+                    2L,
+                    300.0 * density,
+                    direction
+                )
+                val rows = GridRowLayout(
+                    ItemExtentIndex(20L, ItemExtent.Fixed(32.0 * density)),
+                    1L,
+                    1L,
+                    256.0 * density
+                )
+                val left = if (direction == LayoutDirection.Ltr) 80.0 else 60.0
                 val right = left + 160.0
                 val offset = Point(100.0, 100.0)
                 val maximum = Point(300.0, 1000.0)
-                fun speed(x: Double, y: Double, at: Point = offset): Point =
-                    gridRangeSpeed(
-                        columns,
-                        rows,
-                        Point(x * density, y * density),
-                        density,
-                        at,
-                        maximum
-                    )
+                fun speed(x: Double, y: Double, at: Point = offset): Point = gridRangeSpeed(
+                    columns,
+                    rows,
+                    Point(x * density, y * density),
+                    density,
+                    at,
+                    maximum
+                )
                 assertEquals(Point(-300.0 * density, -300.0 * density), speed(left + 12.0, 44.0))
                 assertEquals(Point(300.0 * density, 300.0 * density), speed(right - 12.0, 212.0))
                 assertEquals(zero, speed(10.0, 16.0))

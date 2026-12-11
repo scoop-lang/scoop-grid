@@ -9,9 +9,10 @@ private class GridDetailsModelTest {
     fun `sparse detail metadata preserves a huge lazy source and disjoint identities`() {
         val source = DetailSource(100000000L)
         val model = DataGridState(source, detailColumns(), details = Some(detailDefinition<Long>()))
-        model.setExpandedDetails(
-            [ViewKey.Number(99999999L), ViewKey.Number(0L), ViewKey.Number(90000000L)]
-        )
+        model
+            .setExpandedDetails(
+                [ViewKey.Number(99999999L), ViewKey.Number(0L), ViewKey.Number(90000000L)]
+            )
         val rows = model.result.rows
         assertEquals(100000003L, rows.count)
         assertEquals(100000000L, model.result.totalRows)
@@ -34,6 +35,7 @@ private class GridDetailsModelTest {
                 assertEquals(90000000L, value)
                 assertEquals(ViewKey.Number(value), info.parent)
             }
+
             else -> fail(Some("expected detail payload"))
         }
         assertEquals(1L, source.reads)
@@ -71,17 +73,16 @@ private class GridDetailsModelTest {
     @Test
     fun `detail changes reuse business aggregates and reject stale preparations`() {
         val source = DetailSource(5L)
-        val model =
-            DataGridState(
-                source,
-                detailColumns(),
-                query =
-                    GridQuery(
-                        aggregations =
-                            [GridAggregationSelection(GridColumnId("id"), GridAggregateId("sum"))]
-                    ),
-                details = Some(detailDefinition<Long>())
-            )
+        val model = DataGridState(
+            source,
+            detailColumns(),
+            query = GridQuery(
+                aggregations = [
+                    GridAggregationSelection(GridColumnId("id"), GridAggregateId("sum"))
+                ]
+            ),
+            details = Some(detailDefinition<Long>())
+        )
         val aggregate = model.result.aggregates
         val ordered = model.result.ordered
         val query = model.query
@@ -112,13 +113,12 @@ private class GridDetailsModelTest {
         assertEquals(0L, model.expandedDetails.size)
         assertEquals(Long.MAX_VALUE, model.result.rows.count)
         assertEquals(0L, source.reads)
-        val near =
-            DataGridState(
-                DetailSource(Long.MAX_VALUE - 1L),
-                detailColumns(),
-                details = Some(detailDefinition<Long>()),
-                expandedDetails = [ViewKey.Number(Long.MAX_VALUE - 2L)]
-            )
+        val near = DataGridState(
+            DetailSource(Long.MAX_VALUE - 1L),
+            detailColumns(),
+            details = Some(detailDefinition<Long>()),
+            expandedDetails = [ViewKey.Number(Long.MAX_VALUE - 2L)]
+        )
         assertEquals(Long.MAX_VALUE, near.result.rows.count)
         assertEquals(
             Some(Long.MAX_VALUE - 1L),

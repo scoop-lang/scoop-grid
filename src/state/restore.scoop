@@ -20,88 +20,88 @@ internal fun <Row> gridRestoreView(
 ): GridRestoredView<Row> {
     val issues = ArrayList<GridRestoreIssue>()
     val external = previous.external?.source
-    val retainMissing =
-        when (external) {
-            case Some(_) -> true;
-            case None -> false
-        }
-    val pins =
-        GridPinnedRows(
-            gridRestorePins(saved.pinnedRows.top, previous.source, issues, retainMissing),
-            gridRestorePins(saved.pinnedRows.bottom, previous.source, issues, retainMissing)
-        )
+    val retainMissing = when (external) {
+        case Some(_) -> true;
+        case None -> false
+    }
+    val pins = GridPinnedRows(
+        gridRestorePins(saved.pinnedRows.top, previous.source, issues, retainMissing),
+        gridRestorePins(saved.pinnedRows.bottom, previous.source, issues, retainMissing)
+    )
     val query = gridRestoreQuery(saved.query, previous.columns, issues, previous.treeMode, external)
-    val expanded =
-        when (previous.tree) {
-            case Some(val tree) -> gridTreeExpansion(
+    val expanded = when (previous.tree) {
+        case Some(val tree) ->
+            gridTreeExpansion(
                 saved.expandedRows,
                 tree.topology,
                 Some(issues)
             )
-            case None -> if (retainMissing && previous.treeMode)
+        case None ->
+            if (retainMissing && previous.treeMode)
                 gridExternalTreeExpansion(saved.expandedRows, Some(issues))
             else
                 gridRestoreExpansion(saved.expandedRows, query.grouping, issues)
-        }
-    val next =
-        gridCompute(
-            previous.source,
-            previous.columns,
-            query,
-            Some(previous),
-            pins,
-            expanded,
-            previous.treeData,
-            Some(gridRestoreDetails(saved.expandedDetails, previous, issues))
-        )
+    }
+    val next = gridCompute(
+        previous.source,
+        previous.columns,
+        query,
+        Some(previous),
+        pins,
+        expanded,
+        previous.treeData,
+        Some(gridRestoreDetails(saved.expandedDetails, previous, issues))
+    )
     val nextHeaders = next.resultHeaders ?: headers
     val defaults = gridReconcileColumns(presentation, next.displayColumns, nextHeaders)
-    val states =
-        gridRestoreColumns(saved.columns, defaults, next.displayColumns, nextHeaders, issues)
+    val states = gridRestoreColumns(
+        saved.columns,
+        defaults,
+        next.displayColumns,
+        nextHeaders,
+        issues
+    )
     if (next.query.pagination != query.pagination)
         issues.add(GridRestoreIssue(GridStatePart.Pagination, "页码已按恢复后的结果调整"))
-    val selected =
-        gridRestoreSelection(
-            saved.selectedRows,
-            next.source,
-            selectionMode,
-            selectable,
-            issues,
-            retainMissing
-        )
-    val range =
-        when (saved.cellRange) {
-            case Some(val value) -> {
-                if (
-                    !gridSameCellColumns(saved.columns, states) ||
-                        gridCellRangeBounds(value, next.result.rows, GridSpanColumns(states)) ==
-                        None
-                ) {
-                    issues.add(GridRestoreIssue(GridStatePart.CellRange, "矩形列结构或端点已失效"))
-                    None
-                } else
-                    Some(value)
-            }
-            case None -> None
+    val selected = gridRestoreSelection(
+        saved.selectedRows,
+        next.source,
+        selectionMode,
+        selectable,
+        issues,
+        retainMissing
+    )
+    val range = when (saved.cellRange) {
+        case Some(val value) -> {
+            if (!gridSameCellColumns(saved.columns, states) ||
+                gridCellRangeBounds(value, next.result.rows, GridSpanColumns(states)) ==
+                None
+            ) {
+                issues.add(GridRestoreIssue(GridStatePart.CellRange, "矩形列结构或端点已失效"))
+                None
+            } else
+                Some(value)
         }
+
+        case None -> None
+    }
     val position = gridRestoreReading(saved.readingPosition, next.result, issues)
-    val focus =
-        when (saved.focusedCell) {
-            case Some(val address) -> {
-                if (
-                    !address.row.hasCells ||
-                        next.result.rows.indexOfKey(address.row) ==
-                        None ||
-                        GridSpanColumns(states).indexOf(address.column) ==
-                        None
-                ) {
-                    issues.add(GridRestoreIssue(GridStatePart.FocusedCell, "最近单元格已不在当前呈现结果中"))
-                    None
-                } else
-                    Some(address)
-            }
-            case None -> None
+    val focus = when (saved.focusedCell) {
+        case Some(val address) -> {
+            if (!address.row.hasCells ||
+                next.result.rows.indexOfKey(address.row) ==
+                None ||
+                GridSpanColumns(states).indexOf(address.column) ==
+                None
+            ) {
+                issues.add(GridRestoreIssue(GridStatePart.FocusedCell, "最近单元格已不在当前呈现结果中"))
+                None
+            } else
+                Some(address)
         }
+
+        case None -> None
+    }
     return GridRestoredView(
         next,
         selected,
@@ -150,22 +150,20 @@ private fun <Row> gridRestoreSelection(
     val seen = HashSet<ViewKey>()
     for (key in keys) {
         val index = source.indexOfKey(key)
-        val invalid =
-            key ==
-                ViewKey.Position ||
-                !seen.add(key) ||
-                (!retainMissing && index == None) ||
-                mode ==
-                GridRowSelectionMode.Disabled ||
-                (mode == GridRowSelectionMode.Single && kept.size > 0L)
+        val invalid = key ==
+            ViewKey.Position ||
+            !seen.add(key) ||
+            (!retainMissing && index == None) ||
+            mode ==
+            GridRowSelectionMode.Disabled ||
+            (mode == GridRowSelectionMode.Single && kept.size > 0L)
         if (invalid) {
             issues.add(GridRestoreIssue(GridStatePart.SelectedRow(key), "选择重复、记录已移除或不符合当前选择模式"))
-        } else
-            if (index == None || (selectable?.invoke(source.rowAt(index!!)) ?: true)) {
-                kept.add(key)
-            } else {
-                issues.add(GridRestoreIssue(GridStatePart.SelectedRow(key), "记录当前不可选择"))
-            }
+        } else if (index == None || (selectable?.invoke(source.rowAt(index!!)) ?: true)) {
+            kept.add(key)
+        } else {
+            issues.add(GridRestoreIssue(GridStatePart.SelectedRow(key), "记录当前不可选择"))
+        }
     }
     return GridSelectedRows(kept.toArray())
 }
@@ -177,22 +175,21 @@ private fun <Row> gridRestoreReading(
 ): GridReadingPosition? {
     val value = saved ?: return None
     val index = result.rows.indexOfKey(value.row)
-    if (
-        value.row.dataKey ==
-            Some(ViewKey.Position) ||
-            !value.rowOffset.isFinite() ||
-            value.rowOffset <
-            0.0 ||
-            !value.horizontalOffset.isFinite() ||
-            value.horizontalOffset <
-            0.0 ||
-            index ==
-            None ||
-            index!! <
-            result.topCount ||
-            index!! >=
-            result.topCount +
-            result.bodyCount
+    if (value.row.dataKey ==
+        Some(ViewKey.Position) ||
+        !value.rowOffset.isFinite() ||
+        value.rowOffset <
+        0.0 ||
+        !value.horizontalOffset.isFinite() ||
+        value.horizontalOffset <
+        0.0 ||
+        index ==
+        None ||
+        index!! <
+        result.topCount ||
+        index!! >=
+        result.topCount +
+        result.bodyCount
     ) {
         issues.add(GridRestoreIssue(GridStatePart.ReadingPosition, "阅读锚点不在正文中或偏移无效"))
         return None

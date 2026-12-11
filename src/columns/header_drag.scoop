@@ -15,38 +15,42 @@ internal class GridHeaderDrag<Row>(
     private val drag = scope.drag(area, options(), { _ -> enabled() }, { event -> receive(event) })
 
     init {
-        scope.resource {
-            area.scope.addEventHandler {
-                context,
-                event -> if (context.phase == RoutedPhase.Notification) {
-                    when (event) {
-                        case FocusChanged(false) -> cancel()
-                        else -> {}
-                    }
-                }
-            }
-        }
-        scope.resource {
-            area.scope.addDefaultAction {
-                context,
-                event -> when (event) {
-                    case Keyboard(val key) -> {
-                        if (
-                            moving &&
-                                key.state ==
-                                ElementState.Pressed &&
-                                !key.synthetic &&
-                                key.logicalKey ==
-                                LogicalKey.Named(NamedKey.Escape)
-                        ) {
-                            cancel()
-                            context.consume()
+        scope
+            .resource {
+                area
+                    .scope
+                    .addEventHandler { context, event ->
+                        if (context.phase == RoutedPhase.Notification) {
+                            when (event) {
+                                case FocusChanged(false) -> cancel()
+                                else -> {}
+                            }
                         }
                     }
-                    else -> {}
-                }
             }
-        }
+        scope
+            .resource {
+                area
+                    .scope
+                    .addDefaultAction { context, event ->
+                        when (event) {
+                            case Keyboard(val key) -> {
+                                if (moving &&
+                                    key.state ==
+                                    ElementState.Pressed &&
+                                    !key.synthetic &&
+                                    key.logicalKey ==
+                                    LogicalKey.Named(NamedKey.Escape)
+                                ) {
+                                    cancel()
+                                    context.consume()
+                                }
+                            }
+
+                            else -> {}
+                        }
+                    }
+            }
     }
 
     private fun enabled(): Boolean {
@@ -54,8 +58,11 @@ internal class GridHeaderDrag<Row>(
         return input.enabled && !input.session.submitting
     }
 
-    private fun options(): DragOptions =
-        DragOptions(DragAxis.Horizontal, 6.0 * value().appearance.density, enabled())
+    private fun options(): DragOptions = DragOptions(
+        DragAxis.Horizontal,
+        6.0 * value().appearance.density,
+        enabled()
+    )
 
     fun update() {
         drag.update(options(), { _ -> enabled() }, { event -> receive(event) })
@@ -70,16 +77,19 @@ internal class GridHeaderDrag<Row>(
                 move = reorder.begin(value(), sample.position, { cancel() })
                 when (move) {
                     case Some(_) -> {
-                        if (!focus.requestFocus(FocusOrigin.Pointer))
-                            cancel()
+                        if (!focus.requestFocus(FocusOrigin.Pointer)) cancel()
                     }
+
                     case None -> cancel()
                 }
             }
-            case Moved(val sample) -> when (move) {
-                case Some(val current) -> reorder.position(current, sample.position)
-                case None -> {}
-            }
+
+            case Moved(val sample) ->
+                when (move) {
+                    case Some(val current) -> reorder.position(current, sample.position)
+                    case None -> {}
+                }
+
             case Ended(val sample) -> {
                 val current = move
                 move = None
@@ -88,10 +98,10 @@ internal class GridHeaderDrag<Row>(
                     case None -> {}
                 }
             }
+
             case Cancelled(_, _) -> cancel()
         }
-        if (scope.isMounted)
-            scope.requestFrame()
+        if (scope.isMounted) scope.requestFrame()
     }
 
     fun cancel() {

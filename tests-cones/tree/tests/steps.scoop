@@ -1,4 +1,4 @@
-package scoop.grid.tests.tree
+package scoop.tests.grid.tree
 
 import scoop.grid.*
 import scoop.test.*
@@ -6,8 +6,7 @@ import scoop.tests.ui.accessibility.native.*
 import scoop.ui.*
 
 internal fun TreeProbe.accepted() {
-    if (finished || waiting || !(window?.isFocused ?: false))
-        return
+    if (finished || waiting || !(window?.isFocused ?: false)) return
     waiting = true
     retry = false
     when (phase) {
@@ -57,6 +56,7 @@ internal fun TreeProbe.inspect(tag: Int) {
                 }
             )
         }
+
         case 2 -> {
             assertTrue(model.isExpanded(far))
             assertEquals(253L, table!!.rowCount)
@@ -67,11 +67,13 @@ internal fun TreeProbe.inspect(tag: Int) {
             assertFalse(built.contains(801L))
             assertFalse(built.contains(803L))
         }
+
         case 4 -> {
             assertFalse(model.isExpanded(far))
             assertEquals(251L, table!!.rowCount)
             assertTrue(nodeCell!!.same(keep(table!!.cell(0L, 0L)!!)))
         }
+
         case 6 -> {
             assertTrue(model.isExpanded(node))
             assertEquals(253L, table!!.rowCount)
@@ -83,6 +85,7 @@ internal fun TreeProbe.inspect(tag: Int) {
             assertFalse(childRow!!.flag(17))
             assertTrue(childRow!!.flag(20))
         }
+
         case 8 -> {
             assertEquals(254L, table!!.rowCount)
             leafRow = Some(keep(keep(table!!.cell(2L, 0L)!!).parent()!!))
@@ -91,13 +94,16 @@ internal fun TreeProbe.inspect(tag: Int) {
             assertTrue(leafRow!!.flag(20))
             checkbox = Some(named("grid-row-selection-2"))
         }
+
         case 10 -> {
             assertEquals(1L, model.selectedRowKeys.size)
             assertEquals(ViewKey.Number(2L), model.selectedRowKeys[0L])
             assertEquals(1L, table!!.selectedCount)
             assertFalse(nodeRow!!.flag(21))
         }
+
         case 11 -> retry = !focused
+
         case 12 -> {
             assertTrue(handle.editError != None)
             assertEquals(Some(address), handle.editingCell)
@@ -105,8 +111,11 @@ internal fun TreeProbe.inspect(tag: Int) {
             assertEquals("bad", editor!!.state.text)
             retry = !focused
         }
-        case 13 -> retry =
-            handle.focusedCell != Some(GridCellAddress(ViewKey.Number(2L), GridColumnId("amount")))
+
+        case 13 ->
+            retry = handle.focusedCell !=
+                Some(GridCellAddress(ViewKey.Number(2L), GridColumnId("amount")))
+
         case 14 -> {
             assertFalse(model.isExpanded(node))
             assertEquals(251L, table!!.rowCount)
@@ -116,22 +125,27 @@ internal fun TreeProbe.inspect(tag: Int) {
             assertEquals(0L, table!!.selectedCount)
             retry = handle.focusedCell != Some(nodeAmount)
         }
+
         case 16 -> {
             assertTrue(model.isExpanded(node))
             assertEquals(254L, table!!.rowCount)
             assertFalse(leafRow!!.flag(0))
         }
+
         case 17 -> retry = !focused
+
         case 18 -> {
             assertTrue(handle.isSubmitting)
             assertTrue(model.isExpanded(node))
             assertFalse(button!!.flag(1))
             assertEquals(1, submissions)
         }
+
         case 20 -> {
             assertTrue(handle.isSubmitting)
             assertTrue(model.isExpanded(node))
         }
+
         case 21 -> {
             assertFalse(handle.isSubmitting)
             assertTrue(model.isExpanded(node))
@@ -146,26 +160,33 @@ internal fun TreeProbe.inspect(tag: Int) {
                 model.result.aggregates.total(GridColumnId("amount"))
             )
         }
+
         case 22 -> retry = handle.focusedCell != Some(nodeAddress)
+
         case 23 -> {
             assertEquals(Some(nodeAddress), handle.editingCell)
             assertEquals("Node 0", nameEditor!!.state.text)
             retry = !focused
         }
+
         case 24 -> retry = handle.focusedCell != Some(nodeAddress) || !nodeCell!!.flag(4)
+
         case 25 -> {
             assertFalse(model.isExpanded(node))
             assertEquals(251L, table!!.rowCount)
             assertEquals(None, handle.editingCell)
         }
+
         case 26 -> {
             assertTrue(model.isExpanded(node))
             assertEquals(254L, table!!.rowCount)
         }
+
         case 27 -> {
             retry = handle.focusedCell != Some(nodeAmount)
             assertTrue(model.isExpanded(node))
         }
+
         else -> {}
     }
 }
@@ -181,45 +202,60 @@ internal fun TreeProbe.completed(tag: Int, result: Int) {
     phase += 1
     when (phase) {
         case 11 -> assertTrue(handle.beginEdit(address))
+
         case 12 -> {
             editor!!.state.replaceAll("bad")
             rejected(handle.setExpanded(node, false))
         }
+
         case 13 -> {
             assertTrue(handle.cancelEdit())
             assertTrue(
                 handle.focusCell(GridCellAddress(ViewKey.Number(2L), GridColumnId("amount")))
             )
         }
+
         case 14 -> applied(handle.setExpanded(node, false))
         case 17 -> assertTrue(handle.beginEdit(address))
+
         case 18 -> {
             editor!!.state.replaceAll("22")
             rejected(handle.setExpanded(node, false))
         }
+
         case 21 -> assertTrue(pending!!.accept(TreeWindowSource(22L)))
         case 22 -> assertTrue(handle.focusCell(nodeAddress))
         case 23 -> key(120)
+
         case 24 -> {
             assertTrue(handle.cancelEdit())
             assertTrue(handle.focusCell(nodeAddress))
         }
+
         case 25 -> alt(123)
         case 26 -> alt(124)
         case 27 -> key(124)
         case 28 -> model.setPagination(GridPagination.Page(0L, 1L))
         case 29 -> model.pinRow(ViewKey.Number(999L), GridRowPin.Bottom)
-        case 30 -> model.setQuery(
-            model.query.withTreeTotals(GridTotals(GridTotalPlacement.After, "Subtree"))
-        )
-        case 31 -> model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("name"),
-                    GridCondition.Compare(GridComparison.Equal, GridLiteral.Text("Node 2"))
+        case 30 ->
+            model
+                .setQuery(
+                    model.query.withTreeTotals(GridTotals(GridTotalPlacement.After, "Subtree"))
                 )
-            )
-        )
+        case 31 ->
+            model
+                .setQuery(
+                    model
+                        .query
+                        .withFilter(
+                            GridFilter
+                                .Column(
+                                    GridColumnId("name"),
+                                    GridCondition
+                                        .Compare(GridComparison.Equal, GridLiteral.Text("Node 2"))
+                                )
+                        )
+                )
         case 35 -> model.setQuery(model.query.withFilter(GridFilter.All))
         case 36 -> applied(handle.setExpanded(node, true))
         case 37 -> enabled.value = false
@@ -227,17 +263,20 @@ internal fun TreeProbe.completed(tag: Int, result: Int) {
         case 40 -> model.setColumnState(GridColumnState(GridColumnId("name"), visible = false))
         case 42 -> model.setColumnState(GridColumnState(GridColumnId("name"), pin = GridPin.Start))
         case 43 -> model.replaceData(TreeWindowSource(22L, true))
+
         case 44 -> {
             ui!!.close()
             waiting = true
             calls!!.post(root!!, phase, 20)
             return
         }
+
         case 45 -> {
             finished = true
             application!!.requestExit()
             return
         }
+
         else -> {}
     }
     frame!!.requestFrame()

@@ -32,40 +32,26 @@ internal class GridRowLayout(
     fun bodyPosition(at: Long): Double = index.prefix(at) - topExtent
     fun box(at: Long, offset: Double, height: Double): GridRowBox {
         val fixed = fixed(at)
-        val regionTop =
-            if (at < topCount)
-                0.0
-            else
-                if (at >= bodyEnd)
-                    available - bottomVisible
-                else
-                    topVisible
-        val regionHeight =
-            if (at < topCount)
-                topVisible
-            else
-                if (at >= bodyEnd)
-                    bottomVisible
-                else
-                    bodyHeight
-        val y =
-            if (at < topCount)
-                index.prefix(at)
-            else
-                if (at >= bodyEnd)
-                    regionTop + index.prefix(at) - bottomStart
-                else
-                    topVisible + bodyPosition(at) - offset
+        val regionTop = if (at < topCount)
+            0.0
+        else if (at >= bodyEnd) available - bottomVisible else topVisible
+        val regionHeight = if (at < topCount)
+            topVisible
+        else if (at >= bodyEnd) bottomVisible else bodyHeight
+        val y = if (at < topCount)
+            index.prefix(at)
+        else if (at >= bodyEnd)
+            regionTop + index.prefix(at) - bottomStart
+        else
+            topVisible + bodyPosition(at) - offset
         val clipTop = max(0.0, regionTop - y)
         val clipEnd = min(height, regionTop + regionHeight - y)
         return GridRowBox(y, clipTop, max(0.0, clipEnd - clipTop), regionTop, regionHeight, fixed)
     }
     fun visible(offset: Double, overscan: Double, width: Double): Array<Long> {
         val result = ArrayList<Long>()
-        if (width <= 0.0)
-            return result.toArray()
-        if (topVisible > 0.0)
-            append(result, 0L, topCount, 0.0, topVisible + overscan)
+        if (width <= 0.0) return result.toArray()
+        if (topVisible > 0.0) append(result, 0L, topCount, 0.0, topVisible + overscan)
         if (bodyHeight > 0.0)
             append(
                 result,
@@ -85,11 +71,10 @@ internal class GridRowLayout(
         return result.toArray()
     }
     private fun append(result: ArrayList<Long>, from: Long, end: Long, low: Double, high: Double) {
-        if (end <= from || high <= low)
-            return
+        if (end <= from || high <= low) return
         val first = max(from, min(end, index.indexAt(low)))
         val until = min(end, index.endBefore(high))
-        for (at in first ..< until)
+        for (at in first..<until)
             result.add(at)
     }
 }

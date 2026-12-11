@@ -15,16 +15,14 @@ private class GridEditorInputProps(
 private class GridEditorInput(
     private val props: Props<GridEditorInputProps>,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     public override fun onMount() {
-        scope.input.captureHandler =
-            {
-                context,
-                event -> when (event) {
-                    case Keyboard(val key) -> props.value.key(context, key)
-                    else -> {}
-                }
+        scope.input.captureHandler = { context, event ->
+            when (event) {
+                case Keyboard(val key) -> props.value.key(context, key)
+                else -> {}
             }
+        }
     }
     public override fun render(): View = props.value.content
 }

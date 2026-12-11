@@ -18,18 +18,17 @@ internal class GridColumnsPlan<Row>(
     val columns: Array<GridColumn<Row>> get() = assembled.columns
     val startCount: Long get() = assembled.startCount
     val endStart: Long get() = assembled.endStart
-    val headers =
-        GridHeadersPlan(
-            tree ?: GridHeaders(Array<GridColumnId>(definitions.size) { at -> definitions[at].id }),
-            Array<GridColumnId>(columns.size) { at -> columns[at].id },
-            startCount,
-            endStart
-        )
+    val headers = GridHeadersPlan(
+        tree ?: GridHeaders(Array<GridColumnId>(definitions.size) { at -> definitions[at].id }),
+        Array<GridColumnId>(columns.size) { at -> columns[at].id },
+        startCount,
+        endStart
+    )
     private val lookup = HashMap<GridColumnId, Long>()
     private val viewLookup = HashMap<ViewKey, Long>()
     private var cached: GridColumnLayout? = None
     init {
-        for (index in 0L ..< columns.size) {
+        for (index in 0L..<columns.size) {
             lookup.put(columns[index].id, index)
             viewLookup.put(columns[index].id.viewKey, index)
         }
@@ -39,12 +38,17 @@ internal class GridColumnsPlan<Row>(
     fun resolve(width: Double): GridColumnLayout {
         val result = assembled.tracks.resolve(width)
         when (cached) {
-            case Some(val old) -> if (old.widths === result.values && old.viewport == width)
-                return old
+            case Some(val old) ->
+                if (old.widths === result.values && old.viewport == width) return old
             case None -> {}
         }
-        val layout =
-            GridColumnLayout(result.values, startCount, endStart, width, appearance.direction)
+        val layout = GridColumnLayout(
+            result.values,
+            startCount,
+            endStart,
+            width,
+            appearance.direction
+        )
         cached = Some(layout)
         return layout
     }
@@ -75,22 +79,20 @@ private fun <Row> gridColumnSetup(
             if (entry.visible && entry.pin == pin) {
                 val column = byId[entry.id]!!
                 ordered.add(column)
-                val size =
-                    when (entry.width) {
-                        case Some(val width) -> TableColumnSize(
+                val size = when (entry.width) {
+                    case Some(val width) ->
+                        TableColumnSize(
                             GridTrack.Fixed(width),
                             column.size.minimum,
                             column.size.maximum
                         )
-                        case None -> column.size
-                    }
+                    case None -> column.size
+                }
                 sizes.add(size)
                 natural.add(appearance.natural(size, column.title))
             }
-        if (pin == GridPin.Start)
-            start = ordered.size
-        if (pin == GridPin.None)
-            end = ordered.size
+        if (pin == GridPin.Start) start = ordered.size
+        if (pin == GridPin.None) end = ordered.size
     }
     return GridColumnSetup(
         ordered.toArray(),
@@ -121,29 +123,20 @@ internal class GridColumnLayout(
         val rtl = direction == LayoutDirection.Rtl
         if (index < startCount)
             return Rect(
-                if (rtl)
-                    viewport - startVisible
-                else
-                    0.0,
+                if (rtl) viewport - startVisible else 0.0,
                 top,
                 startVisible,
                 height
             )
         if (index >= endStart)
             return Rect(
-                if (rtl)
-                    0.0
-                else
-                    viewport - endVisible,
+                if (rtl) 0.0 else viewport - endVisible,
                 top,
                 endVisible,
                 height
             )
         return Rect(
-            if (rtl)
-                endVisible
-            else
-                startVisible,
+            if (rtl) endVisible else startVisible,
             top,
             viewport - startVisible - endVisible,
             height
@@ -152,19 +145,10 @@ internal class GridColumnLayout(
     fun visible(offset: Double): Array<Long> {
         val result = ArrayList<Long>()
         append(result, 0L, startCount, 0.0, startVisible)
-        val left =
-            offset +
-                if (direction == LayoutDirection.Rtl)
-                    endVisible
-                else
-                    startVisible
-        val right =
-            offset +
-                viewport -
-                if (direction == LayoutDirection.Rtl)
-                    startVisible
-                else
-                    endVisible
+        val left = offset + if (direction == LayoutDirection.Rtl) endVisible else startVisible
+        val right = offset +
+            viewport -
+            if (direction == LayoutDirection.Rtl) startVisible else endVisible
         if (right > left) {
             if (direction == LayoutDirection.Rtl)
                 append(result, startCount, endStart, total - right, total - left)
@@ -181,21 +165,16 @@ internal class GridColumnLayout(
         low: Double,
         high: Double
     ) {
-        if (high <= low)
-            return
+        if (high <= low) return
         var left = from
         var right = until
         while (left < right) {
             val middle = left + (right - left) / 2L
-            if (prefix[middle + 1L] <= low)
-                left = middle + 1L
-            else
-                right = middle
+            if (prefix[middle + 1L] <= low) left = middle + 1L else right = middle
         }
         var index = left
         while (index < until && prefix[index] < high) {
-            if (widths[index] > 0.0)
-                result.add(index)
+            if (widths[index] > 0.0) result.add(index)
             index += 1L
         }
     }
@@ -203,83 +182,41 @@ internal class GridColumnLayout(
         val rtl = direction == LayoutDirection.Rtl
         val end = index + span
         val width = prefix[end] - prefix[index]
-        var left =
-            offset +
-                if (rtl)
-                    endVisible
-                else
-                    startVisible
-        var right =
-            offset +
-                viewport -
-                if (rtl)
-                    startVisible
-                else
-                    endVisible
-        val x =
-            if (index < startCount) {
-                left =
-                    offset +
-                        if (rtl)
-                            viewport - startVisible
-                        else
-                            0.0
-                right = left + startVisible
-                if (rtl)
-                    offset + viewport - prefix[end]
-                else
-                    offset + prefix[index]
-            } else
-                if (index >= endStart) {
-                    left =
-                        offset +
-                            if (rtl)
-                                0.0
-                            else
-                                viewport - endVisible
-                    right = left + endVisible
-                    if (rtl)
-                        offset + endWidth - (prefix[end] - prefix[endStart])
-                    else
-                        offset + viewport - endWidth + prefix[index] - prefix[endStart]
-                } else
-                    if (rtl)
-                        total - prefix[end]
-                    else
-                        prefix[index]
+        var left = offset + if (rtl) endVisible else startVisible
+        var right = offset + viewport - if (rtl) startVisible else endVisible
+        val x = if (index < startCount) {
+            left = offset + if (rtl) viewport - startVisible else 0.0
+            right = left + startVisible
+            if (rtl) offset + viewport - prefix[end] else offset + prefix[index]
+        } else if (index >= endStart) {
+            left = offset + if (rtl) 0.0 else viewport - endVisible
+            right = left + endVisible
+            if (rtl)
+                offset + endWidth - (prefix[end] - prefix[endStart])
+            else
+                offset + viewport - endWidth + prefix[index] - prefix[endStart]
+        } else if (rtl) total - prefix[end] else prefix[index]
         val clipLeft = max(0.0, left - x)
         val clipRight = min(width, right - x)
         return GridColumnBox(x, width, Rect(clipLeft, 0.0, max(0.0, clipRight - clipLeft), height))
     }
     fun reveal(index: Long, offset: Double, span: Long = 1L): Double {
-        if (index < startCount || index >= endStart)
-            return offset
-        val leftInset =
-            if (direction == LayoutDirection.Rtl)
-                endVisible
-            else
-                startVisible
-        val rightInset =
-            if (direction == LayoutDirection.Rtl)
-                startVisible
-            else
-                endVisible
-        val x =
-            if (direction == LayoutDirection.Rtl)
-                total - prefix[index + span]
-            else
-                prefix[index]
+        if (index < startCount || index >= endStart) return offset
+        val leftInset = if (direction == LayoutDirection.Rtl) endVisible else startVisible
+        val rightInset = if (direction == LayoutDirection.Rtl) startVisible else endVisible
+        val x = if (direction == LayoutDirection.Rtl)
+            total - prefix[index + span]
+        else
+            prefix[index]
         val available = viewport - leftInset - rightInset
-        if (available <= 0.0)
-            return offset
+        if (available <= 0.0) return offset
         val width = prefix[index + span] - prefix[index]
         return if (x < offset + leftInset || width > available)
             max(0.0, x - leftInset)
+        else if (x + width > offset + viewport - rightInset)
+            max(0.0, x + width - viewport + rightInset)
         else
-            if (x + width > offset + viewport - rightInset)
-                max(0.0, x + width - viewport + rightInset)
-            else
-                offset
+            offset
     }
 }
 

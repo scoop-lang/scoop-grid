@@ -26,20 +26,15 @@ internal class GridExternalBranchData<Row>(
         var right = indices.size
         while (left < right) {
             val middle = left + (right - left) / 2L
-            if (indices[middle] < offset)
-                left = middle + 1L
-            else
-                right = middle
+            if (indices[middle] < offset) left = middle + 1L else right = middle
         }
         return left
     }
     fun state(position: GridExternalPosition): GridLoadState {
         for (failure in failures)
-            if (failure.range.contains(position))
-                return GridLoadState.Failed(failure.message)
+            if (failure.range.contains(position)) return GridLoadState.Failed(failure.message)
         for (range in loading)
-            if (range.contains(position))
-                return GridLoadState.Loading
+            if (range.contains(position)) return GridLoadState.Loading
         return GridLoadState.Unloaded
     }
     fun missing(range: GridExternalRange): Array<GridExternalRange> {
@@ -48,13 +43,11 @@ internal class GridExternalBranchData<Row>(
         var at = lowerBound(start)
         while (at < indices.size && indices[at] < range.end) {
             val offset = indices[at]
-            if (offset > start)
-                result.add(GridExternalRange(range.branch, start, offset - start))
+            if (offset > start) result.add(GridExternalRange(range.branch, start, offset - start))
             start = offset + 1L
             at += 1L
         }
-        if (start < range.end)
-            result.add(GridExternalRange(range.branch, start, range.end - start))
+        if (start < range.end) result.add(GridExternalRange(range.branch, start, range.end - start))
         return result.toArray()
     }
     fun marking(
@@ -70,8 +63,7 @@ internal class GridExternalBranchData<Row>(
         for (old in failures)
             for (part in gridExternalSubtract([old.range], range))
                 errors.add(GridExternalFailure(part, old.message))
-        if (loading)
-            pending.add(range)
+        if (loading) pending.add(range)
         when (message) {
             case Some(val value) -> errors.add(GridExternalFailure(range, value));
             case None -> {}
@@ -110,19 +102,13 @@ internal class GridExternalBranchData<Row>(
                     "external count changed; refresh the query"
                 )
             }
+
             case None -> {}
         }
-        val count: Long? =
-            when (page.total) {
-                case Some(_) -> page.total
-                case None -> if (total != None)
-                    total
-                else
-                    if (page.end)
-                        Some(end)
-                    else
-                        None
-            }
+        val count: Long? = when (page.total) {
+            case Some(_) -> page.total
+            case None -> if (total != None) total else if (page.end) Some(end) else None
+        }
         when (count) {
             case Some(val value) -> {
                 gridRequire(
@@ -134,31 +120,32 @@ internal class GridExternalBranchData<Row>(
                     "external end contradicts known count"
                 )
             }
+
             case None -> gridRequire(end < Long.MAX_VALUE, "unknown external tail overflows")
         }
         val next = HashMap<Long, GridExternalItem<Row>>()
         for ((offset, item) in items)
-            if (
-                (offset < range.offset || offset >= range.end) &&
-                    (count == None || offset < count!!)
+            if ((offset < range.offset || offset >= range.end) &&
+                (count == None || offset < count!!)
             )
                 next.put(offset, item)
-        for (at in 0L ..< page.items.size)
+        for (at in 0L..<page.items.size)
             next.put(range.offset + at, page.items[at])
         val cleared = marking(range)
         return GridExternalBranchData(
             next,
             count,
-            if (end > tail)
-                end
-            else
-                tail,
+            if (end > tail) end else tail,
             cleared.loading,
             cleared.failures
         )
     }
-    fun settled(): GridExternalBranchData<Row> =
-        GridExternalBranchData(items, total, tail, orderedIndices = Some(indices))
+    fun settled(): GridExternalBranchData<Row> = GridExternalBranchData(
+        items,
+        total,
+        tail,
+        orderedIndices = Some(indices)
+    )
 }
 
 private fun <Row> gridExternalIndices(items: HashMap<Long, GridExternalItem<Row>>): Array<Long> {
@@ -173,8 +160,10 @@ internal class GridExternalSnapshot<Row>(
     val source: GridExternalSource<Row>,
     val query: GridQuery,
     val epoch: GridExternalEpoch = GridExternalEpoch(),
-    val branches: HashMap<GridExternalBranch, GridExternalBranchData<Row>> =
-        HashMap<GridExternalBranch, GridExternalBranchData<Row>>(),
+    val branches: HashMap<GridExternalBranch, GridExternalBranchData<Row>> = HashMap<
+        GridExternalBranch,
+        GridExternalBranchData<Row>
+    >(),
     val schema: GridExternalColumns<Row>? = None,
     val aggregates: GridAggregations = gridProvidedAggregations(),
     val recordTotal: Long? = None,
@@ -182,13 +171,14 @@ internal class GridExternalSnapshot<Row>(
     unchangedRows: GridExternalSnapshot<Row>? = None
 ) {
     private val empty = GridExternalBranchData<Row>()
-    val locations: HashMap<GridRowKey, GridExternalPosition> =
-        unchangedRows?.locations ?: HashMap<GridRowKey, GridExternalPosition>()
-    val children: HashMap<GridExternalBranch, GridExternalBranch> =
-        unchangedRows?.children ?: HashMap<GridExternalBranch, GridExternalBranch>()
+    val locations: HashMap<GridRowKey, GridExternalPosition> = unchangedRows?.locations ?:
+        HashMap<GridRowKey, GridExternalPosition>()
+    val children: HashMap<GridExternalBranch, GridExternalBranch> = unchangedRows?.children ?:
+        HashMap<GridExternalBranch, GridExternalBranch>()
     init {
         when (unchangedRows) {
             case Some(_) -> {}
+
             case None -> {
                 for ((branch, data) in branches) {
                     for (offset in data.indices) {
@@ -206,6 +196,7 @@ internal class GridExternalSnapshot<Row>(
                                 )
                                 children.put(child, branch)
                             }
+
                             case None -> {}
                         }
                     }
@@ -223,12 +214,10 @@ internal class GridExternalSnapshot<Row>(
     }
     fun data(branch: GridExternalBranch): GridExternalBranchData<Row> = branches[branch] ?: empty
     fun sameRows(other: GridExternalSnapshot<Row>): Boolean {
-        if (pinned !== other.pinned || branches.size != other.branches.size)
-            return false
+        if (pinned !== other.pinned || branches.size != other.branches.size) return false
         for ((branch, data) in branches) {
             val previous = other.branches[branch] ?: return false
-            if (data.items !== previous.items)
-                return false
+            if (data.items !== previous.items) return false
         }
         return true
     }
@@ -240,8 +229,7 @@ internal class GridExternalSnapshot<Row>(
         var at = branch
         while (at != GridExternalBranch.Root) {
             val parent = at.parent ?: return false
-            if (!expanded.contains(parent))
-                return false
+            if (!expanded.contains(parent)) return false
             at = children[at] ?: return false
         }
         return true
@@ -260,18 +248,17 @@ internal class GridExternalSnapshot<Row>(
         range: GridExternalRange,
         message: String? = None,
         loading: Boolean = false
-    ): GridExternalSnapshot<Row> =
-        GridExternalSnapshot(
-            source,
-            query,
-            epoch,
-            withBranch(range.branch, data(range.branch).marking(range, message, loading)),
-            schema,
-            aggregates,
-            recordTotal,
-            pinned,
-            Some(this)
-        )
+    ): GridExternalSnapshot<Row> = GridExternalSnapshot(
+        source,
+        query,
+        epoch,
+        withBranch(range.branch, data(range.branch).marking(range, message, loading)),
+        schema,
+        aggregates,
+        recordTotal,
+        pinned,
+        Some(this)
+    )
     fun received(
         range: GridExternalRange,
         page: GridExternalPage<Row>,
@@ -291,11 +278,10 @@ internal class GridExternalSnapshot<Row>(
                 "root metadata cannot be replaced by a child reply"
             )
         }
-        val nextSchema: GridExternalColumns<Row>? =
-            when (page.columns) {
-                case Some(_) -> page.columns;
-                case None -> schema
-            }
+        val nextSchema: GridExternalColumns<Row>? = when (page.columns) {
+            case Some(_) -> page.columns;
+            case None -> schema
+        }
         gridRequire(
             query.pivot == None || nextSchema?.columns?.size != None,
             "external pivot requires result columns with its first root reply"
@@ -312,21 +298,23 @@ internal class GridExternalSnapshot<Row>(
                         group.path.matches(query.grouping),
                         "external group path does not match the query"
                     )
-                    val expected =
-                        when (range.branch) {
-                            case Root -> None
-                            case Group(val path) -> Some(path)
-                            case Tree(_) -> throw IllegalArgumentException(
+                    val expected = when (range.branch) {
+                        case Root -> None
+                        case Group(val path) -> Some(path)
+                        case Tree(_) ->
+                            throw IllegalArgumentException(
                                 Some("tree branches contain records")
                             )
-                        }
+                    }
                     gridRequire(
                         group.path.parent == expected,
                         "external group parent does not match the requested branch"
                     )
                     checkAggregates(group.aggregates, definitions)
                 }
+
                 case Total(val total) -> checkAggregates(total.aggregates, definitions)
+
                 case Data(_, _) -> {
                     gridRequire(query.pivot == None, "pivot replies contain logical result rows")
                     gridRequire(
@@ -334,6 +322,7 @@ internal class GridExternalSnapshot<Row>(
                         "record children require an external tree column"
                     )
                 }
+
                 else -> {}
             }
         }
@@ -344,7 +333,7 @@ internal class GridExternalSnapshot<Row>(
         val nextPins = page.pinned ?: pinned
         gridRequire(nextPins.count >= 0L, "negative external pinned count")
         val pinKeys = HashSet<ViewKey>()
-        for (at in 0L ..< nextPins.count) {
+        for (at in 0L..<nextPins.count) {
             val key = nextPins.keyAt(at)
             gridRequire(
                 key != ViewKey.Position && pinKeys.add(key),
@@ -366,10 +355,8 @@ internal class GridExternalSnapshot<Row>(
         )
     }
     fun forQuery(value: GridQuery, preserve: Boolean): GridExternalSnapshot<Row> {
-        if (query == value)
-            return this
-        if (!preserve)
-            return GridExternalSnapshot(source, value)
+        if (query == value) return this
+        if (!preserve) return GridExternalSnapshot(source, value)
         val next = HashMap<GridExternalBranch, GridExternalBranchData<Row>>()
         for ((branch, data) in branches)
             next.put(branch, data.settled())
@@ -397,38 +384,37 @@ internal class GridExternalSnapshot<Row>(
                 for ((offset, item) in before.items)
                     items.put(offset, item)
                 val old = items[at.offset]!!
-                items.put(
-                    at.offset,
-                    GridExternalItem(GridRow.Data(row, key), old.hasChildren, old.contextOnly)
-                )
-                next.put(
-                    at.branch,
-                    GridExternalBranchData(
-                        items,
-                        before.total,
-                        before.tail,
-                        before.loading,
-                        before.failures,
-                        Some(before.indices)
+                items
+                    .put(
+                        at.offset,
+                        GridExternalItem(GridRow.Data(row, key), old.hasChildren, old.contextOnly)
                     )
-                )
+                next
+                    .put(
+                        at.branch,
+                        GridExternalBranchData(
+                            items,
+                            before.total,
+                            before.tail,
+                            before.loading,
+                            before.failures,
+                            Some(before.indices)
+                        )
+                    )
             }
-            case None -> gridRequire(
-                pinned.indexOfKey(key) != None,
-                "external edit record is absent"
-            )
+
+            case None ->
+                gridRequire(
+                    pinned.indexOfKey(key) != None,
+                    "external edit record is absent"
+                )
         }
         val pinRows = ArrayList<(ViewKey, Row)>()
-        for (at in 0L ..< pinned.count)
-            pinRows.add(
-                (
-                    pinned.keyAt(at),
-                    if (pinned.keyAt(at) == key)
-                        row
-                    else
-                        pinned.rowAt(at)
+        for (at in 0L..<pinned.count)
+            pinRows
+                .add(
+                    (pinned.keyAt(at), if (pinned.keyAt(at) == key) row else pinned.rowAt(at))
                 )
-            )
         return GridExternalSnapshot(
             source,
             query,
@@ -448,8 +434,7 @@ internal class GridExternalSnapshot<Row>(
         val items = HashMap<Long, GridExternalItem<Row>>()
         for ((offset, item) in before.items) {
             val preserve = retained.contains(item.row.key)
-            if (offset < range.offset || offset >= range.end || preserve)
-                items.put(offset, item)
+            if (offset < range.offset || offset >= range.end || preserve) items.put(offset, item)
         }
         return GridExternalSnapshot(
             source,
@@ -478,12 +463,11 @@ private fun <Row> checkAggregates(values: GridAggregations, columns: GridColumns
         columns.get(selection.column)
 }
 
-internal class GridExternalRecords<Row>(private val values: Array<(ViewKey, Row)>): TableSource<
-    Row
-> {
+internal class GridExternalRecords<Row>(private val values: Array<(ViewKey, Row)>) :
+    TableSource<Row> {
     private val positions = HashMap<ViewKey, Long>()
     init {
-        for (at in 0L ..< values.size) {
+        for (at in 0L..<values.size) {
             val(key, _) = values[at];
             positions.put(key, at)
         }

@@ -1,4 +1,4 @@
-package scoop.grid.tests.controls
+package scoop.tests.grid.controls
 
 import scoop.datetime.LocalDate
 import scoop.grid.*
@@ -20,15 +20,14 @@ internal class ControlProbe {
     val handle = DataGridHandle()
     val outside = FocusHandle()
     val labels = state(GridLabels())
-    var data =
-        TableRows(
-            Array<TableRecord<ControlRow>>(5L) {
-                index -> TableRecord(
-                    ViewKey.Number(index),
-                    ControlRow(index, f"row-${index}", index)
-                )
-            }
-        )
+    var data = TableRows(
+        Array<TableRecord<ControlRow>>(5L) { index ->
+            TableRecord(
+                ViewKey.Number(index),
+                ControlRow(index, f"row-${index}", index)
+            )
+        }
+    )
     val controls = GridControlScenarios(this)
     val model = DataGridState(data, controls.columns())
     var window: Window? = None
@@ -38,8 +37,10 @@ internal class ControlProbe {
     var defer = false
     var submissions = 0
     var completion: GridCommit<ControlRow>? = None
-    fun address(row: Long, column: String): GridCellAddress =
-        GridCellAddress(ViewKey.Number(row), GridColumnId(column))
+    fun address(row: Long, column: String): GridCellAddress = GridCellAddress(
+        ViewKey.Number(row),
+        GridColumnId(column)
+    )
     fun start(window: Window) {
         this.window = Some(window)
     }
@@ -49,36 +50,31 @@ internal class ControlProbe {
             this.completion = Some(completion)
             return
         }
-        val next =
-            TableRows(
-                Array<TableRecord<ControlRow>>(data.count) {
-                    index ->
-                    val old = data.rowAt(index)
-                    TableRecord(
-                        data.keyAt(index),
-                        if (old.id == row.id)
-                            row
-                        else
-                            old
-                    )
-                }
-            )
+        val next = TableRows(
+            Array<TableRecord<ControlRow>>(data.count) { index ->
+                val old = data.rowAt(index)
+                TableRecord(
+                    data.keyAt(index),
+                    if (old.id == row.id) row else old
+                )
+            }
+        )
         assertTrue(completion.accept(next))
         data = next
     }
     fun next(active: ActiveApplication, target: Int, action: () -> Unit) {
         phase = -1
         assertTrue(
-            active.proxy().post {
-                _ ->
-                action()
-                phase = target
-                frame!!.requestFrame()
-            }
+            active
+                .proxy()
+                .post { _ ->
+                    action()
+                    phase = target
+                    frame!!.requestFrame()
+                }
         )
     }
     fun advance(active: ActiveApplication) {
-        if (window?.isFocused ?: false)
-            controls.advance(active)
+        if (window?.isFocused ?: false) controls.advance(active)
     }
 }

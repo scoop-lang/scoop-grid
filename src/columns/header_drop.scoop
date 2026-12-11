@@ -31,23 +31,15 @@ internal fun gridHeaderDrop(
     }
     val fragment = headers.indexOf(GridHeaderTarget(target.key, source.pin)) ?: return None
     val box = headers.box(fragment, columns, offset, headerRowHeight, headerHeight)
-    if (point.y < box.y || point.y >= box.y + box.height)
-        return None
+    if (point.y < box.y || point.y >= box.y + box.height) return None
     val x = box.x - offset
     val rtl = columns.direction == LayoutDirection.Rtl
-    val before =
-        if (rtl)
-            point.x > x + box.width / 2.0
-        else
-            point.x < x + box.width / 2.0
+    val before = if (rtl) point.x > x + box.width / 2.0 else point.x < x + box.width / 2.0
     return Some(
         GridHeaderDrop(
             target.key,
             before,
-            if (before == rtl)
-                x + box.width
-            else
-                x,
+            if (before == rtl) x + box.width else x,
             box.region
         )
     )

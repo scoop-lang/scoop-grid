@@ -1,4 +1,4 @@
-package scoop.grid.tests.columns
+package scoop.tests.grid.columns
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -12,44 +12,35 @@ import scoop.ui.style.shadcn.shadcnTheme
 import scoop.window.native.*
 
 internal fun ColumnsProbe.resetMoveColumns(compact: Boolean = false) {
-    val entries =
-        Array<GridColumnState>(300L) {
-            index ->
-            val pin =
-                when (index) {
-                    case 0L -> GridPin.Start
-                    case 4L -> GridPin.Start
-                    case 298L -> GridPin.End
-                    case 299L -> GridPin.End
-                    else -> GridPin.None
-                }
-            val size =
-                if (compact) {
-                    if (pin == GridPin.None)
-                        60.0
-                    else
-                        50.0
-                } else
-                    when (index) {
-                        case 0L -> 80.0
-                        case 4L -> 60.0
-                        case 298L -> 70.0
-                        case 299L -> 50.0
-                        else -> 100.0
-                    }
-            GridColumnState(GridColumnId(f"c${index}"), index != 3L, Some(size), pin)
+    val entries = Array<GridColumnState>(300L) { index ->
+        val pin = when (index) {
+            case 0L -> GridPin.Start
+            case 4L -> GridPin.Start
+            case 298L -> GridPin.End
+            case 299L -> GridPin.End
+            else -> GridPin.None
         }
+        val size = if (compact) {
+            if (pin == GridPin.None) 60.0 else 50.0
+        } else
+            when (index) {
+                case 0L -> 80.0
+                case 4L -> 60.0
+                case 298L -> 70.0
+                case 299L -> 50.0
+                else -> 100.0
+            }
+        GridColumnState(GridColumnId(f"c${index}"), index != 3L, Some(size), pin)
+    }
     model.setColumnStates(entries)
     width.value = 500.0
-    scroll.scrollTo(
-        Point(
-            if (direction.value == LayoutDirection.Rtl)
-                1000000.0
-            else
-                0.0,
-            0.0
+    scroll
+        .scrollTo(
+            Point(
+                if (direction.value == LayoutDirection.Rtl) 1000000.0 else 0.0,
+                0.0
+            )
         )
-    )
     moveSnapshot = Some(model.columnState)
     moveResult = Some(model.result)
 }
@@ -60,15 +51,17 @@ internal fun ColumnsProbe.reopenForMove() {
     ui = uiHost!!.attach(window!!, { mount -> ColumnsScene(this, mount) })
     @Unsafe
     {
-        window!!.acquireNativeWindow().use {
-            lease -> @Unsafe
-            {
-                when (lease.handle) {
-                    case AppKit(_, val pointer) -> root =
-                        Some(keep(NativeNode(nativeRoot(pointer)!!)))
+        window!!
+            .acquireNativeWindow()
+            .use { lease ->
+                @Unsafe
+                {
+                    when (lease.handle) {
+                        case AppKit(_, val pointer) ->
+                            root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    }
                 }
             }
-        }
     }
 }
 
@@ -96,7 +89,7 @@ internal fun ColumnsProbe.moveUnchanged() {
 }
 
 internal fun ColumnsProbe.movePrefix(expected: Array<String>) {
-    for (index in 0L ..< expected.size)
+    for (index in 0L..<expected.size)
         assertEquals(
             expected[index],
             model.columnState[index].id.value,

@@ -32,18 +32,21 @@ public class GridExternalItem<Row> public constructor(
 ) {
     init {
         when (row) {
-            case Data(_, val key) -> gridRequire(
-                key != ViewKey.Position,
-                "external record requires a key"
-            )
+            case Data(_, val key) ->
+                gridRequire(
+                    key != ViewKey.Position,
+                    "external record requires a key"
+                )
             case Group(_) -> {}
-            case Total(_) -> gridRequire(
-                !hasChildren && !contextOnly,
-                "totals have no children or context"
-            )
-            else -> throw IllegalArgumentException(
-                Some("external pages contain only data, group and total rows")
-            )
+            case Total(_) ->
+                gridRequire(
+                    !hasChildren && !contextOnly,
+                    "totals have no children or context"
+                )
+            else ->
+                throw IllegalArgumentException(
+                    Some("external pages contain only data, group and total rows")
+                )
         }
         gridRequire(
             !hasChildren ||
@@ -66,11 +69,12 @@ public class GridExternalItem<Row> public constructor(
                 )
                 val checked = GridSelectedRows(keys)
             }
+
             case None -> {}
         }
     }
-    internal val branch: GridExternalBranch? get() =
-        if (!hasChildren)
+    internal val branch: GridExternalBranch?
+        get() = if (!hasChildren)
             None
         else
             when (row) {
@@ -85,8 +89,10 @@ public class GridExternalColumns<Row> public constructor(
     headers: Array<GridHeaderNode>? = None
 ) {
     internal val definitions = GridColumns(columns, true)
-    internal val tree =
-        GridHeaders(Array<GridColumnId>(columns.size) { at -> columns[at].id }, headers)
+    internal val tree = GridHeaders(
+        Array<GridColumnId>(columns.size) { at -> columns[at].id },
+        headers
+    )
     public val headers: Array<GridHeaderNode> get() = tree.values
 }
 
@@ -119,16 +125,15 @@ public class GridExternalRequest<Row> internal constructor(
     private var resolved = false
     private var cancelled = false
     private var cancellation: (() -> Unit)? = None
-    public val isActive: Boolean get() {
-        guard.value
-        return !resolved && !cancelled && available()
-    }
+    public val isActive: Boolean
+        get() {
+            guard.value
+            return !resolved && !cancelled && available()
+        }
     public fun complete(page: GridExternalPage<Row>): Boolean {
         guard.checkMutation()
-        if (!isActive)
-            return false
-        if (!completed(page))
-            return false
+        if (!isActive) return false
+        if (!completed(page)) return false
         resolved = true
         cancellation = None
         return true
@@ -136,22 +141,16 @@ public class GridExternalRequest<Row> internal constructor(
     public fun fail(message: String): Boolean {
         guard.checkMutation()
         gridRequire(message != "", "external failure requires a message")
-        if (!isActive || !failed(message))
-            return false
+        if (!isActive || !failed(message)) return false
         resolved = true
         cancellation = None
         return true
     }
     internal fun started(value: (() -> Unit)?) {
-        if (cancelled)
-            value?.invoke()
-        else
-            if (!resolved)
-                cancellation = value
+        if (cancelled) value?.invoke() else if (!resolved) cancellation = value
     }
     internal fun cancel() {
-        if (cancelled || resolved)
-            return
+        if (cancelled || resolved) return
         cancelled = true
         val action = cancellation
         cancellation = None

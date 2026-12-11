@@ -11,47 +11,43 @@ internal class GridTreeRows<Row>(
     roots: Array<Long>,
     private val expanded: GridExpandedRows,
     private val totals: GridTotals
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val entries = ArrayList<GridTreeEntry>()
     private val positions = HashMap<ViewKey, Long>()
     init {
         val pending = ArrayList<GridTreeEntry>()
-        for (at in 0L ..< roots.size)
+        for (at in 0L..<roots.size)
             pending.add(GridTreeEntry(roots[roots.size - at - 1L]))
         while (pending.size > 0L) {
             val entry = pending.removeAt(pending.size - 1L)
             append(entry)
-            if (entry.total)
-                continue
+            if (entry.total) continue
             val key = GridRowKey.Data(tree.topology.keys[entry.node])
             val children = tree.order.children[entry.node]
-            if (children.size == 0L || !expanded.contains(key))
-                continue
+            if (children.size == 0L || !expanded.contains(key)) continue
             if (totals.placement == GridTotalPlacement.Before)
                 append(GridTreeEntry(entry.node, true))
             if (totals.placement == GridTotalPlacement.After)
                 pending.add(GridTreeEntry(entry.node, true))
-            for (at in 0L ..< children.size)
+            for (at in 0L..<children.size)
                 pending.add(GridTreeEntry(children[children.size - at - 1L]))
         }
     }
     private fun append(entry: GridTreeEntry) {
         val key = tree.topology.keys[entry.node]
-        val logical =
-            if (entry.total)
-                GridRowKey.Total(GridTotalKey.Tree(key))
-            else
-                GridRowKey.Data(key)
+        val logical = if (entry.total)
+            GridRowKey.Total(GridTotalKey.Tree(key))
+        else
+            GridRowKey.Data(key)
         positions.put(logical.viewKey, entries.size)
         entries.add(entry)
     }
     public override val count: Long get() = entries.size
-    private fun total(node: Long): GridTotalRow =
-        GridTotalRow(
-            GridTotalKey.Tree(tree.topology.keys[node]),
-            totals.label,
-            tree.aggregates.atGroup(node + 1L)
-        )
+    private fun total(node: Long): GridTotalRow = GridTotalRow(
+        GridTotalKey.Tree(tree.topology.keys[node]),
+        totals.label,
+        tree.aggregates.atGroup(node + 1L)
+    )
     public override fun infoAt(index: Long): GridRowInfo {
         val entry = entries[index]
         return if (entry.total)
@@ -90,10 +86,7 @@ internal fun <Row> gridTreeHierarchy(
     val parent = tree.topology.parents[node]
     return GridRowHierarchy(
         tree.topology.levels[node],
-        if (parent < 0L)
-            None
-        else
-            Some(GridRowKey.Data(tree.topology.keys[parent])),
+        if (parent < 0L) None else Some(GridRowKey.Data(tree.topology.keys[parent])),
         if (tree.order.children[node].size == 0L)
             None
         else
@@ -106,7 +99,7 @@ internal class GridTreeDataRows<Row>(
     source: TableSource<Row>,
     private val tree: GridTreeComputed<Row>,
     private val expanded: GridExpandedRows
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val data = GridDataRows(source)
     public override val count: Long get() = data.count
     public override fun keyAt(index: Long): ViewKey = data.keyAt(index)

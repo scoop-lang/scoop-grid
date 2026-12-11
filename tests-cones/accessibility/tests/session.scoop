@@ -1,4 +1,4 @@
-package scoop.grid.tests.accessibility
+package scoop.tests.grid.accessibility
 
 import scoop.collections.HashSet
 import scoop.graphics.*
@@ -20,9 +20,8 @@ private class GridNativeAccessibilityTest {
         val probe = GridAxProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -35,7 +34,7 @@ private class GridNativeAccessibilityTest {
     }
 }
 
-internal class GridAxProbe: Closeable {
+internal class GridAxProbe : Closeable {
     val live = HashSet<GridCellAddress>()
     var built = 0L
     var rowReads = 0L
@@ -74,11 +73,12 @@ internal class GridAxProbe: Closeable {
         when (event) {
             case Resumed -> {
                 application = Some(active)
-                active.setControlFlow(
-                    ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
-                )
-                val native =
-                    active.createWindow(
+                active
+                    .setControlFlow(
+                        ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
+                    )
+                val native = active
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid native accessibility"
                             size = LogicalSize(640.0, 360.0)
@@ -90,40 +90,38 @@ internal class GridAxProbe: Closeable {
                 {
                     val lease = native.acquireNativeWindow()
                     try {
-                        val view =
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> pointer
-                            }
+                        val view = when (lease.handle) {
+                            case AppKit(_, val pointer) -> pointer
+                        }
                         nativeView = Some(view)
                         root = Some(keep(NativeNode(nativeRoot(view)!!)))
                     } finally {
                         lease.close()
                     }
                 }
-                calls =
-                    Some(
-                        NativeCalls(active.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
-            }
-            case NewEvents(StartCause.Deadline) -> fail(
-                Some(
-                    f"production grid AX timeout phase=${phase}, nativeFocus=${
-                        window?.isFocused ?: false
-                    }, pending=${handle.isPending}, live=${live.size}, x=${scroll.offset.x}, y=${
-                        scroll.offset.y
-                    }"
+                calls = Some(
+                    NativeCalls(active.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
                 )
-            )
+            }
+
+            case NewEvents(StartCause.Deadline) ->
+                fail(
+                    Some(
+                        f"production grid AX timeout phase=${phase}, nativeFocus=${
+                            window?.isFocused ?: false
+                        }, pending=${handle.isPending}, live=${live.size}, x=${
+                            scroll.offset.x
+                        }, y=${scroll.offset.y}"
+                    )
+                )
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
             else -> {}
         }
     }
     fun accepted() {
-        if (finished || waiting)
-            return
+        if (finished || waiting) return
         when (calls) {
             case None -> return;
             case Some(_) -> {}
@@ -141,9 +139,8 @@ internal class GridAxProbe: Closeable {
     }
     private fun at(row: Long, column: Long): NativeNode = keep(table!!.cell(row, column)!!)
     private fun findTable(node: NativeNode): NativeNode? {
-        if (node.text(2, Some("AXTable")))
-            return Some(node)
-        for (index in 0L ..< node.count) {
+        if (node.text(2, Some("AXTable"))) return Some(node)
+        for (index in 0L..<node.count) {
             val found = findTable(keep(node.child(index)))
             when (found) {
                 case Some(_) -> return found;
@@ -189,6 +186,7 @@ internal class GridAxProbe: Closeable {
                 assertTrue(cell!!.flag(16))
                 assertEquals(before, built)
             }
+
             case 1 -> {
                 assertEquals(before + 1L, built)
                 assertTrue(live.contains(axAddress(50000L, 250L)))
@@ -196,14 +194,18 @@ internal class GridAxProbe: Closeable {
                 assertTrue(outside.hasFocus)
                 assertFalse(handle.isPending)
             }
+
             case 2 -> retry = live.contains(axAddress(50000L, 250L))
             case 3 -> assertTrue(outside.hasFocus)
+
             case 4 -> {
                 expectedFrame = cell!!.frame(nativeView!!, 460.0, 292.0, 90.0, 28.0)
                 assertTrue(outside.hasFocus)
                 assertFalse(handle.isPending)
             }
+
             case 5 -> assertEquals(Some(axAddress(60000L, 260L)), handle.pendingCell)
+
             case 6 -> {
                 retry = handle.focusedCell != Some(axAddress(60000L, 260L))
                 if (!retry) {
@@ -212,15 +214,19 @@ internal class GridAxProbe: Closeable {
                     previousX = scroll.offset.x
                 }
             }
+
             case 7 -> assertTrue(other!!.flag(4))
             case 8 -> assertEquals(None, handle.focusedCell)
             case 9 -> assertFalse(handle.isPending)
+
             case 10 -> {
                 expectedFrame = frozen!!.frame(nativeView!!, 0.0, 292.0, 90.0, 28.0)
                 assertEquals(previousX, scroll.offset.x)
             }
+
             case 11 -> assertTrue(other!!.same(at(60000L, 260L)))
             case 12 -> assertEquals(Some(axAddress(60000L, 260L)), handle.pendingCell)
+
             case 13 -> {
                 retry = handle.focusedCell != Some(axAddress(60000L, 260L))
                 if (!retry) {
@@ -244,52 +250,63 @@ internal class GridAxProbe: Closeable {
                     assertTrue(at(60000L, 299L).frame(nativeView!!, 0.0, 292.0, 90.0, 28.0))
                 }
             }
+
             case 14 -> {
                 assertEquals(Some(axAddress(50000L, 250L)), handle.pendingCell)
                 handle.cancelFocus()
                 assertFalse(handle.isPending)
             }
+
             case 15 -> assertEquals(Some(axAddress(60000L, 260L)), handle.focusedCell)
+
             case 16 -> {
                 assertTrue(handle.isPending)
                 assertTrue(outside.requestFocus())
                 assertFalse(handle.isPending)
             }
+
             case 17 -> {
                 retry = !outside.isFocusActive
-                if (!retry)
-                    assertFalse(cell!!.flag(4))
+                if (!retry) assertFalse(cell!!.flag(4))
             }
+
             case 18 -> {
                 assertFalse(cell!!.flag(1));
                 before = built
             }
+
             case 19 -> assertEquals(before, built)
             case 20 -> assertFalse(cell!!.flag(0))
+
             case 21 -> {
                 replacement = Some(at(50000L, 250L))
                 assertFalse(cell!!.same(replacement!!))
                 assertFalse(cell!!.flag(0))
                 assertTrue(replacement!!.flag(0))
             }
+
             case 22 -> {
                 assertFalse(replacement!!.flag(0))
                 assertTrue(other!!.same(at(59999L, 260L)))
             }
+
             case 23 -> {
                 val value = at(50000L, 250L)
                 assertFalse(replacement!!.same(value))
                 assertFalse(replacement!!.flag(0))
                 replacement = Some(value)
             }
+
             case 24 -> assertTrue(outside.isFocusActive)
             case 25 -> assertTrue(handle.isPending)
+
             case 26 -> {
                 assertFalse(table!!.flag(0))
                 assertFalse(replacement!!.flag(0))
                 assertFalse(handle.isAttached)
                 assertFalse(handle.isPending)
             }
+
             else -> fail(Some("unknown production grid AX phase"))
         }
     }
@@ -310,13 +327,12 @@ internal class GridAxProbe: Closeable {
                 )
             )
         }
-        val expected =
-            when (phase) {
-                case 3 -> 0;
-                case 9 -> 0;
-                case 19 -> 0;
-                else -> 1
-            }
+        val expected = when (phase) {
+            case 3 -> 0;
+            case 9 -> 0;
+            case 19 -> 0;
+            else -> 1
+        }
         assertEquals(expected, result, Some(f"production grid AX action phase ${phase}"))
         waiting = false
         if (retry) {
@@ -334,26 +350,32 @@ internal class GridAxProbe: Closeable {
             case 4 -> frame!!.requestFrame()
             case 6 -> frame!!.requestFrame()
             case 10 -> frame!!.requestFrame()
+
             case 11 -> {
                 direction.value = LayoutDirection.Rtl;
                 scroll.scrollTo(Point(0.0, 0.0))
             }
+
             case 13 -> frame!!.requestFrame()
             case 15 -> frame!!.requestLayout()
             case 17 -> frame!!.requestFrame()
             case 18 -> enabled.value = false
+
             case 20 -> {
                 enabled.value = true
                 model.setColumnState(GridColumnState(GridColumnId("column-250"), visible = false))
             }
+
             case 21 -> model.setColumnState(GridColumnState(GridColumnId("column-250")))
             case 22 -> model.replaceData(AxRows(this, Some(50000L)))
             case 23 -> model.replaceData(AxRows(this))
             case 24 -> frame!!.requestFrame()
+
             case 26 -> {
                 ui!!.close();
                 send()
             }
+
             else -> send()
         }
     }

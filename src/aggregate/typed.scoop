@@ -26,33 +26,32 @@ internal class TypedGridAggregation<T, A, R>(
     private val order: (R, R) -> Long,
     private val numeric: (R) -> BigDecimal?,
     private val empty: R?
-): GridValueAggregation<T> {
+) : GridValueAggregation<T> {
     private val groups = HashMap<Long, GridAccumulator<A>>()
     private val positions = ArrayList<Long>()
     public override fun ensure(group: Long) {
         if (!groups.containsKey(group)) {
-            val value =
-                try {
-                    GridAccumulator.Ready(seed(), 0L)
-                } catch (error: ArithmeticException) {
-                    GridAccumulator.Failed(error.message ?: "aggregate arithmetic failed")
-                }
+            val value = try {
+                GridAccumulator.Ready(seed(), 0L)
+            } catch (error: ArithmeticException) {
+                GridAccumulator.Failed(error.message ?: "aggregate arithmetic failed")
+            }
             groups.put(group, value)
             positions.add(group)
         }
     }
     public override fun add(group: Long, value: T) {
-        val accumulator =
-            groups[group] ?: throw IllegalStateException(Some("aggregate group was not created"))
+        val accumulator = groups[group] ?:
+            throw IllegalStateException(Some("aggregate group was not created"))
         when (accumulator) {
             case Failed(_) -> {}
+
             case Ready(val current, val count) -> {
-                val next =
-                    try {
-                        GridAccumulator.Ready(step(current, value), count + 1L)
-                    } catch (error: ArithmeticException) {
-                        GridAccumulator.Failed(error.message ?: "aggregate arithmetic failed")
-                    }
+                val next = try {
+                    GridAccumulator.Ready(step(current, value), count + 1L)
+                } catch (error: ArithmeticException) {
+                    GridAccumulator.Failed(error.message ?: "aggregate arithmetic failed")
+                }
                 groups.put(group, next)
             }
         }
@@ -60,6 +59,7 @@ internal class TypedGridAggregation<T, A, R>(
     private fun result(accumulator: GridAccumulator<A>): GridAggregateValue<R> {
         return when (accumulator) {
             case Failed(val message) -> GridAggregateValue.Failed(message)
+
             case Ready(val current, val count) -> {
                 if (count == 0L)
                     when (empty) {
@@ -79,9 +79,9 @@ internal class TypedGridAggregation<T, A, R>(
         val results = HashMap<Long, GridAggregateEntry<R>>()
         for (group in positions) {
             val value = result(groups[group]!!)
-            val entry =
-                when (value) {
-                    case Value(val item) -> try {
+            val entry = when (value) {
+                case Value(val item) ->
+                    try {
                         GridAggregateEntry(
                             value,
                             GridAggregateDisplay.Value(format(item)),
@@ -95,13 +95,14 @@ internal class TypedGridAggregation<T, A, R>(
                             None
                         )
                     }
-                    case Missing -> GridAggregateEntry(value, GridAggregateDisplay.Missing, None)
-                    case Failed(val error) -> GridAggregateEntry(
+                case Missing -> GridAggregateEntry(value, GridAggregateDisplay.Missing, None)
+                case Failed(val error) ->
+                    GridAggregateEntry(
                         value,
                         GridAggregateDisplay.Failed(error),
                         None
                     )
-                }
+            }
             results.put(group, entry)
         }
         return TypedGridAggregateValues(results, order)
@@ -111,9 +112,9 @@ internal class TypedGridAggregation<T, A, R>(
 private class TypedGridAggregateValues<R>(
     private val values: HashMap<Long, GridAggregateEntry<R>>,
     private val order: (R, R) -> Long
-): GridAggregateValues {
-    public override fun display(group: Long): GridAggregateDisplay =
-        values[group]?.display ?: GridAggregateDisplay.Missing
+) : GridAggregateValues {
+    public override fun display(group: Long): GridAggregateDisplay = values[group]?.display ?:
+        GridAggregateDisplay.Missing
     public override fun number(group: Long): BigDecimal? = values[group]?.number ?: None
     public override fun compare(left: Long, right: Long): Long {
         val a = values[left]?.value ?: GridAggregateValue.Missing

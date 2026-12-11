@@ -6,37 +6,34 @@ import scoop.ui.component.*
 
 private class ExportRecord(val name: String, val count: Long)
 
-private fun exportColumns(): Array<GridColumn<ExportRecord>> =
+private fun exportColumns(): Array<GridColumn<ExportRecord>> = [
+    gridColumn<ExportRecord, String>(
+        GridColumnId("name"),
+        "商,品",
+        { row -> row.name },
+        gridTextValues(),
+        cell = Some { _ -> throw IllegalStateException(Some("export must not create a view")) }
+    ),
+    gridColumn<ExportRecord, Long>(
+        GridColumnId("count"),
+        "Count",
+        { row -> row.count },
+        gridLongValues()
+    ),
+    gridActionColumn<ExportRecord>(GridColumnId("actions"), "Actions", { _ -> empty() })
+]
+
+private fun exportRows(): TableRows<ExportRecord> = TableRows(
     [
-        gridColumn<ExportRecord, String>(
-            GridColumnId("name"),
-            "商,品",
-            { row -> row.name },
-            gridTextValues(),
-            cell = Some { _ -> throw IllegalStateException(Some("export must not create a view")) }
-        ),
-        gridColumn<ExportRecord, Long>(
-            GridColumnId("count"),
-            "Count",
-            { row -> row.count },
-            gridLongValues()
-        ),
-        gridActionColumn<ExportRecord>(GridColumnId("actions"), "Actions", { _ -> empty() })
+        TableRecord(ViewKey.Number(1L), ExportRecord("苹果,红", 9007199254740993L)),
+        TableRecord(ViewKey.Number(2L), ExportRecord("\"绿\"\r\n梨", 2L))
     ]
+)
 
-private fun exportRows(): TableRows<ExportRecord> =
-    TableRows(
-        [
-            TableRecord(ViewKey.Number(1L), ExportRecord("苹果,红", 9007199254740993L)),
-            TableRecord(ViewKey.Number(2L), ExportRecord("\"绿\"\r\n梨", 2L))
-        ]
-    )
-
-private fun pasted(text: String): String =
-    when (parseGridCellPaste(text)) {
-        case Value(val value) -> value
-        case Rejected(val message) -> throw IllegalArgumentException(Some(message))
-    }
+private fun pasted(text: String): String = when (parseGridCellPaste(text)) {
+    case Value(val value) -> value
+    case Rejected(val message) -> throw IllegalArgumentException(Some(message))
+}
 
 @Test
 private class GridTextTest {
@@ -55,12 +52,11 @@ private class GridTextTest {
 
     @Test
     fun `the supplied page controls export scope and empty data has explicit header behavior`() {
-        val model =
-            DataGridState(
-                exportRows(),
-                exportColumns(),
-                GridQuery(pagination = GridPagination.Page(1L, 1L))
-            )
+        val model = DataGridState(
+            exportRows(),
+            exportColumns(),
+            GridQuery(pagination = GridPagination.Page(1L, 1L))
+        )
         assertEquals("\"\"\"绿\"\"\r\n梨\",2\r\n", gridCsv(model.result.rows, model.columns, false))
         assertEquals("\"商,品\",Count\r\n", gridCsv(TableRows<ExportRecord>([]), model.columns))
         assertEquals("", gridCsv(TableRows<ExportRecord>([]), model.columns, false))

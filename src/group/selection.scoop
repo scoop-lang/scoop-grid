@@ -17,9 +17,8 @@ internal class GridGroupSelection<Row>(
         val start = groups.order.starts[group]
         val size = groups.topology.nodes[group].count
         var count = 0L
-        for (index in start ..< start + size)
-            if (test(groups.order.rows.rowAt(index)))
-                count += 1L
+        for (index in start..<start + size)
+            if (test(groups.order.rows.rowAt(index))) count += 1L
         counts.put(group, count)
         return count
     }

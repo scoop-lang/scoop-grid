@@ -175,15 +175,20 @@ scoop test --release .
 
 十万行示例保留完整查询、列工具、编辑与选择功能，查找栏旁的主题按钮循环切换 Shadcn、Material、Fluent 和 macOS，另一个按钮切换浅色／深色。切换使用现有 ThemeSource，不重建模型或活动编辑器；非法草稿和错误提示会保留，修正后继续保存。
 
-运行 [十万行示例](examples/basic/src/main.scoop) 与本机窗口回归：
+示例已登记在根 `Cone.toml`，groupId 统一为 `scoop.examples`。示例和独立测试子项目共用根 `Cone.lock` 与 `target` 目录。
+
+独立测试 Cone 的 groupId 为 `scoop.tests`。原生测试使用相邻 `scoop-ui/src/` 的窗口、输入和无障碍测试辅助库。Surface 的像素读取辅助由独立 Cone 提供，Grid 只声明窗口辅助依赖。使用已安装的工具链批量构建示例，或选择 [十万行示例](examples/basic/src/main.scoop) 与本机窗口回归：
 
 ```sh
-scoop run --release examples/basic
-scoop run --release examples/editors
-scoop run --release examples/tree
-scoop run --release examples/pivot
-scoop run --release examples/details
-scoop run --release examples/external
+scoop build --examples --release
+scoop check --test-cones --tests --release
+scoop test --test-cones --release
+scoop run --release --example basic
+scoop run --release --example editors
+scoop run --release --example tree
+scoop run --release --example pivot
+scoop run --release --example details
+scoop run --release --example external
 scoop check --tests --release tests-cones/window
 scoop test --release tests-cones/window
 scoop check --tests --release tests-cones/controls

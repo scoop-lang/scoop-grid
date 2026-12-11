@@ -11,17 +11,14 @@ public interface GridColumnGrouping<Row> {
 internal class TypedGridGrouping<Row, T>(
     private val read: (Row) -> T,
     private val values: GridValues<T>
-): GridColumnGrouping<Row> {
+) : GridColumnGrouping<Row> {
     public override fun value(row: Row): GridGroupValue {
         val value = read(row)
         return GridGroupValue(
-            if (values.missing(value))
-                GridLiteral.Empty
-            else
-                values.encode(value),
+            if (values.missing(value)) GridLiteral.Empty else values.encode(value),
             values.format(value)
         )
     }
-    public override fun compare(left: Row, right: Row): Long =
-        values.compare(read(left), read(right))
+    public override fun compare(left: Row, right: Row): Long = values
+        .compare(read(left), read(right))
 }

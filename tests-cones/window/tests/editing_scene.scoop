@@ -1,4 +1,4 @@
-package scoop.grid.tests.window
+package scoop.tests.grid.window
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -11,7 +11,7 @@ internal class EditingScene(
     private val probe: GridEditingProbe,
     private val active: ActiveApplication,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         val active = this.active
@@ -28,17 +28,16 @@ internal class EditingScene(
                         handle = Some(probe.handle)
                         scroll = Some(probe.scroll)
                         enabled = probe.enabled.value
-                        columnSpans =
-                            if (probe.spanned.value)
-                                Some {
-                                    _ -> [
-                                        GridColumnSpan(
-                                            [GridColumnId("name"), GridColumnId("amount")]
-                                        )
-                                    ]
-                                }
-                            else
-                                None
+                        columnSpans = if (probe.spanned.value)
+                            Some { _ ->
+                                [
+                                    GridColumnSpan(
+                                        [GridColumnId("name"), GridColumnId("amount")]
+                                    )
+                                ]
+                            }
+                        else
+                            None
                         onEditEnd = { event -> probe.ends.add(event) }
                         onPasteResult = { _, result -> probe.pastes.add(result) }
                     }
@@ -54,7 +53,7 @@ private class EditingFrame(
     private val probe: GridEditingProbe,
     private val active: ActiveApplication,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     public override fun onMount() {
         probe.frame = Some(scope)
     }
@@ -73,9 +72,9 @@ private class EditingFrame(
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            frame -> if (frame.submission == FrameSubmission.Accepted)
-                probe.advance(active)
-        }
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission == FrameSubmission.Accepted) probe.advance(active)
+            }
     }
 }

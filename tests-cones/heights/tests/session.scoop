@@ -1,4 +1,4 @@
-package scoop.grid.tests.heights
+package scoop.tests.grid.heights
 
 import scoop.collections.*
 import scoop.graphics.*
@@ -21,9 +21,8 @@ private class GridRowHeightWindowTest {
         val probe = HeightProbe()
         try {
             context(probe.theme) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertEquals(1, probe.discarded)
@@ -38,8 +37,7 @@ private class GridRowHeightWindowTest {
                     probe.scroll.offset.y
                 }"
             )
-            if (error is Exception)
-                error.printStackTrace()
+            if (error is Exception) error.printStackTrace()
             throw error
         } finally {
             probe.close()
@@ -47,7 +45,7 @@ private class GridRowHeightWindowTest {
     }
 }
 
-internal class HeightProbe: Closeable {
+internal class HeightProbe : Closeable {
     val reads = HeightReads()
     var rows = HeightRows(reads)
     val theme = ThemeSource(shadcnTheme())
@@ -91,29 +89,20 @@ internal class HeightProbe: Closeable {
         resetColumns()
     }
     fun resetColumns() {
-        model.setColumnStates(
-            Array<GridColumnState>(30L) {
-                column -> GridColumnState(
-                    GridColumnId(f"c${column}"),
-                    width =
-                        if (column == 0L)
+        model
+            .setColumnStates(
+                Array<GridColumnState>(30L) { column ->
+                    GridColumnState(
+                        GridColumnId(f"c${column}"),
+                        width = if (column == 0L)
                             Some(80.0)
-                        else
-                            if (column == 29L)
-                                Some(60.0)
-                            else
-                                None,
-                    pin =
-                        if (column == 0L)
+                        else if (column == 29L) Some(60.0) else None,
+                        pin = if (column == 0L)
                             GridPin.Start
-                        else
-                            if (column == 29L)
-                                GridPin.End
-                            else
-                                GridPin.None
-                )
-            }
-        )
+                        else if (column == 29L) GridPin.End else GridPin.None
+                    )
+                }
+            )
     }
     fun replace(count: Long = 100000000L, extra: Double = 0.0, swapped: Boolean = false) {
         rows = HeightRows(reads, count, extra, swapped)
@@ -123,11 +112,12 @@ internal class HeightProbe: Closeable {
         when (event) {
             case Resumed -> {
                 active = Some(application)
-                application.setControlFlow(
-                    ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
-                )
-                val native =
-                    application.createWindow(
+                application
+                    .setControlFlow(
+                        ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
+                    )
+                val native = application
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid row heights";
                             size = LogicalSize(800.0, 440.0)
@@ -137,38 +127,40 @@ internal class HeightProbe: Closeable {
                 ui = host.attach(native, { scope -> HeightScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> {
-                                    root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
-                                    view = Some(ViewProbe(pointer))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) -> {
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                        view = Some(ViewProbe(pointer))
+                                    }
                                 }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(
-                            application.proxy(),
-                            { tag -> inspect(tag) },
-                            { tag, result -> completed(tag, result) }
-                        )
+                calls = Some(
+                    NativeCalls(
+                        application.proxy(),
+                        { tag -> inspect(tag) },
+                        { tag, result -> completed(tag, result) }
                     )
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
-            case NewEvents(StartCause.Deadline) -> fail(
-                Some(f"heights timeout at ${phase}, focused=${window?.isFocused ?: false}")
-            )
+            case NewEvents(StartCause.Deadline) ->
+                fail(
+                    Some(f"heights timeout at ${phase}, focused=${window?.isFocused ?: false}")
+                )
             else -> {}
         }
     }
     fun accepted() {
-        if (finished || waiting || !(window?.isFocused ?: false))
-            return
+        if (finished || waiting || !(window?.isFocused ?: false)) return
         waiting = true
         retry = false
         when (phase) {
@@ -189,10 +181,7 @@ internal class HeightProbe: Closeable {
             assertTrue(revealed, Some("revealed variable cell remains obscured"))
         }
         assertEquals(
-            if (phase == 30)
-                0
-            else
-                1,
+            if (phase == 30) 0 else 1,
             result,
             Some(f"native action at ${phase}")
         )
@@ -202,8 +191,7 @@ internal class HeightProbe: Closeable {
         }
         phase += 1
         advance()
-        if (!finished && !waiting)
-            frame!!.requestFrame()
+        if (!finished && !waiting) frame!!.requestFrame()
     }
     fun keep(node: NativeNode): NativeNode {
         held.add(node);
@@ -211,9 +199,8 @@ internal class HeightProbe: Closeable {
     }
     fun cell(row: Long, column: Long): NativeNode = keep(table!!.cell(row, column)!!)
     fun findTable(node: NativeNode): NativeNode? {
-        if (node.text(2, Some("AXTable")))
-            return Some(node)
-        for (index in 0L ..< node.count) {
+        if (node.text(2, Some("AXTable"))) return Some(node)
+        for (index in 0L..<node.count) {
             when (val found = findTable(keep(node.child(index)))) {
                 case Some(_) -> return found;
                 case None -> {}

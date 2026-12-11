@@ -16,19 +16,15 @@ public class GridExpandedRows public constructor(
         if (defaultExpanded != other.defaultExpanded || exceptions.size != other.exceptions.size)
             return false
         for (key in exceptions)
-            if (!other.keys.contains(key))
-                return false
+            if (!other.keys.contains(key)) return false
         return true
     }
     internal fun changed(key: GridRowKey, expanded: Boolean): GridExpandedRows {
-        if (contains(key) == expanded)
-            return this
+        if (contains(key) == expanded) return this
         val next = ArrayList<GridRowKey>()
         for (old in exceptions)
-            if (old != key)
-                next.add(old)
-        if (expanded != defaultExpanded)
-            next.add(key)
+            if (old != key) next.add(old)
+        if (expanded != defaultExpanded) next.add(key)
         return GridExpandedRows(defaultExpanded, next.toArray())
     }
     internal fun forGrouping(columns: Array<GridColumnId>): GridExpandedRows {
@@ -36,9 +32,9 @@ public class GridExpandedRows public constructor(
         for (key in exceptions)
             when (key) {
                 case Group(val path) -> {
-                    if (path.matches(columns))
-                        next.add(key)
+                    if (path.matches(columns)) next.add(key)
                 }
+
                 else -> {}
             }
         return if (next.size == exceptions.size)

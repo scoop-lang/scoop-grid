@@ -7,16 +7,15 @@ import scoop.ui.*
 private class GridDetailsHierarchyTest {
     @Test
     fun `details follow fixed parents without changing page membership or selection counts`() {
-        val model =
-            DataGridState(
-                DetailSource(6L),
-                detailColumns(),
-                query = GridQuery(pagination = GridPagination.Page(0L, 2L)),
-                pinnedRows = GridPinnedRows([ViewKey.Number(3L)], [ViewKey.Number(5L)]),
-                rowSelection = GridRowSelectionMode.Multiple,
-                details = Some(detailDefinition<Long>()),
-                expandedDetails = [ViewKey.Number(0L), ViewKey.Number(3L), ViewKey.Number(5L)]
-            )
+        val model = DataGridState(
+            DetailSource(6L),
+            detailColumns(),
+            query = GridQuery(pagination = GridPagination.Page(0L, 2L)),
+            pinnedRows = GridPinnedRows([ViewKey.Number(3L)], [ViewKey.Number(5L)]),
+            rowSelection = GridRowSelectionMode.Multiple,
+            details = Some(detailDefinition<Long>()),
+            expandedDetails = [ViewKey.Number(0L), ViewKey.Number(3L), ViewKey.Number(5L)]
+        )
         assertEquals(7L, model.result.rows.count)
         assertEquals(2L, model.result.topCount)
         assertEquals(2L, model.result.bottomCount)
@@ -42,14 +41,13 @@ private class GridDetailsHierarchyTest {
     @Test
     fun `group collapse suspends sparse details while totals and grouping caches stay intact`() {
         val source = GroupingSource(groupingRecords())
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery(false),
-                details = Some(detailDefinition<GroupingRecord>()),
-                expandedDetails = [ViewKey.Number(0L)]
-            )
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery(false),
+            details = Some(detailDefinition<GroupingRecord>()),
+            expandedDetails = [ViewKey.Number(0L)]
+        )
         assertEquals(0L, model.result.detailCount)
         val aggregates = model.result.aggregates
         source.reads.forbidden = true
@@ -78,13 +76,12 @@ private class GridDetailsHierarchyTest {
         val at = tree.result.rows.indexOfKey(detailKey(13L))!!
         assertEquals(3L, tree.result.rows.hierarchyAt(at)!!.level)
         val source = PivotSource(pivotRecords())
-        val pivot =
-            DataGridState(
-                source,
-                pivotColumns(source.reads),
-                details = Some(detailDefinition<PivotRecord>()),
-                expandedDetails = [ViewKey.Number(0L)]
-            )
+        val pivot = DataGridState(
+            source,
+            pivotColumns(source.reads),
+            details = Some(detailDefinition<PivotRecord>()),
+            expandedDetails = [ViewKey.Number(0L)]
+        )
         assertEquals(1L, pivot.result.detailCount)
         pivot.setQuery(pivotQuery())
         assertEquals(0L, pivot.result.detailCount)

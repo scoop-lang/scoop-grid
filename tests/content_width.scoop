@@ -16,11 +16,15 @@ private class GridContentWidthTest {
             end: Long,
             width: Double = 500.0
         ) {
-            val range =
-                GridRowLayout(ItemExtentIndex(count, ItemExtent.Fixed(32.0)), 0L, 0L, height)
+            val range = GridRowLayout(
+                ItemExtentIndex(count, ItemExtent.Fixed(32.0)),
+                0L,
+                0L,
+                height
+            )
                 .visible(offset, 0.0, width)
             assertEquals(end - first, range.size)
-            for (index in 0L ..< range.size)
+            for (index in 0L..<range.size)
                 assertEquals(first + index, range[index])
         }
         check(0.0, 128.0, 100000000L, 0L, 4L)

@@ -9,17 +9,17 @@ internal fun <Row> gridSurvivingGrouping(
     val result = ArrayList<GridColumnId>()
     val seen = HashSet<GridColumnId>()
     for (id in values)
-        if (seen.add(id) && gridGroupingAllowed(columns, id))
-            result.add(id)
+        if (seen.add(id) && gridGroupingAllowed(columns, id)) result.add(id)
     return result.toArray()
 }
 
 internal fun <Row> gridGroupingAllowed(columns: GridColumns<Row>, id: GridColumnId): Boolean =
     when (columns.find(id)) {
-        case Some(val column) -> when (column.grouping) {
-            case Some(_) -> true
-            case None -> false
-        }
+        case Some(val column) ->
+            when (column.grouping) {
+                case Some(_) -> true
+                case None -> false
+            }
         case None -> false
     }
 
@@ -36,19 +36,15 @@ internal fun gridSurvivingGroupSorting(
         metrics.add(selection.column)
     val result = ArrayList<GridGroupSort>()
     for (sort in values) {
-        if (!dimensions.contains(sort.column))
-            continue
+        if (!dimensions.contains(sort.column)) continue
         when (sort.by) {
-            case Aggregate(val column) -> if (!metrics.contains(column))
-                continue
+            case Aggregate(val column) -> if (!metrics.contains(column)) continue
             case Value -> {}
         }
         var duplicate = false
         for (prior in result)
-            if (prior.column == sort.column && prior.by == sort.by)
-                duplicate = true
-        if (!duplicate)
-            result.add(sort)
+            if (prior.column == sort.column && prior.by == sort.by) duplicate = true
+        if (!duplicate) result.add(sort)
     }
     return result.toArray()
 }
@@ -60,11 +56,10 @@ internal fun gridRestoreExpansion(
 ): GridExpandedRows {
     val keys = ArrayList<GridRowKey>()
     for (key in value.exceptions) {
-        val valid =
-            when (key) {
-                case Group(val path) -> path.matches(grouping)
-                else -> false
-            }
+        val valid = when (key) {
+            case Group(val path) -> path.matches(grouping)
+            else -> false
+        }
         if (valid)
             keys.add(key)
         else

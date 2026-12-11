@@ -1,4 +1,4 @@
-package scoop.grid.tests.pinned
+package scoop.tests.grid.pinned
 
 import scoop.graphics.Rect
 import scoop.test.*
@@ -17,7 +17,7 @@ internal fun PinProbe.matchesBounds(node: NativeNode, value: Rect): Boolean {
         try {
             return when (lease.handle) {
                 case AppKit(_, val pointer) ->
-                node.frame(pointer, 12.0 + value.x, 12.0 + value.y, value.width, value.height)
+                    node.frame(pointer, 12.0 + value.x, 12.0 + value.y, value.width, value.height)
             }
         } finally {
             lease.close()
@@ -28,19 +28,25 @@ internal fun PinProbe.matchesBounds(node: NativeNode, value: Rect): Boolean {
 internal fun PinProbe.key(code: Int, text: String) {
     @Unsafe
     {
-        window!!.acquireNativeWindow().use {
-            lease -> @Unsafe
-            {
-                when (lease.handle) {
-                    case AppKit(_, val pointer) -> text.withUtf8Bytes {
-                        bytes,
-                        length -> @Unsafe
-                        {
-                            assertEquals(0, nativeEditorKey(pointer, code, bytes, length, 0))
-                        }
+        window!!
+            .acquireNativeWindow()
+            .use { lease ->
+                @Unsafe
+                {
+                    when (lease.handle) {
+                        case AppKit(_, val pointer) ->
+                            text
+                                .withUtf8Bytes { bytes, length ->
+                                    @Unsafe
+                                    {
+                                        assertEquals(
+                                            0,
+                                            nativeEditorKey(pointer, code, bytes, length, 0)
+                                        )
+                                    }
+                                }
                     }
                 }
             }
-        }
     }
 }

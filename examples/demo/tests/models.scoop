@@ -1,4 +1,4 @@
-package scoop.grid.examples.demo
+package scoop.examples.grid.demo
 
 import scoop.grid.*
 import scoop.math.BigDecimal
@@ -18,7 +18,7 @@ private class DemoModelsTest {
         assertEquals(None, rows.indexOfKey(ViewKey.Number(100000L)))
         val row = rows.rowAt(99999L)
         var total = 0L
-        for (month in 0L ..< 12L)
+        for (month in 0L..<12L)
             total += row.month(month)
         assertEquals(total, row.winnings)
         assertEquals(row.name, rows.rowAt(99999L).name)
@@ -62,11 +62,16 @@ private class DemoModelsTest {
     @Test
     fun `finance refresh keeps selection sorting and instrument identities`() {
         val demo = FinanceDemo(ThemeSource(shadcnTheme()))
-        demo.grid.setQuery(
-            demo.grid.query.withSorting(
-                [GridSort(GridColumnId("price"), GridSortDirection.Descending)]
+        demo
+            .grid
+            .setQuery(
+                demo
+                    .grid
+                    .query
+                    .withSorting(
+                        [GridSort(GridColumnId("price"), GridSortDirection.Descending)]
+                    )
             )
-        )
         demo.grid.setSelectedRows([ViewKey.Text("AAPL")])
         val query = demo.grid.query
         val before = demo.grid.result.ordered
@@ -89,8 +94,8 @@ private class DemoModelsTest {
         val quote = after.rowAt(0L)
         assertEquals(quote.quantity * (quote.price - quote.purchase), quote.profit)
         val changeColumn = demo.grid.sourceColumn(GridColumnId("change"))
-        val exactChange =
-            GridCondition.Compare(
+        val exactChange = GridCondition
+            .Compare(
                 GridComparison.Equal,
                 GridLiteral.Number(quote.change.toDouble() / 100.0)
             )

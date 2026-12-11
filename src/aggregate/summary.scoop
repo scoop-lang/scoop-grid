@@ -8,8 +8,9 @@ import scoop.ui.component.label as aggregateLabel
 
 public class GridAggregationLabels public constructor(
     public val records: (Long) -> String = { count -> f"筛选结果总计 · ${count} 条记录" },
-    public val value: (String, String, String) -> String =
-        { column, operation, value -> f"${column} · ${operation}：${value}" },
+    public val value: (String, String, String) -> String = { column, operation, value ->
+        f"${column} · ${operation}：${value}"
+    },
     public val missing: String = "—",
     public val error: (String) -> String = { message -> f"计算错误：${message}" },
     public val unknownRecords: String = "服务端聚合 · 记录总数未知"
@@ -25,7 +26,7 @@ public class GridAggregationSummaryProps<Row> public constructor(
 public class GridAggregationSummary<Row> public constructor(
     private val props: Props<GridAggregationSummaryProps<Row>>,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     public override fun render(): View {
         val input = props.value
         val result = input.state.result
@@ -45,28 +46,27 @@ public class GridAggregationSummary<Row> public constructor(
             )
             for (selection in result.aggregates.selections) {
                 val definition = input.state.column(selection.column)
-                val sourceId =
-                    when (selection.column.key) {
-                        case Pivot(val key) -> key.metric.column
-                        else -> selection.column
-                    }
-                val operation =
-                    gridFindAggregation(input.state.sourceColumn(sourceId), selection.operation)!!
-                val value =
-                    when (result.aggregates.total(selection.column)!!) {
-                        case Value(val text) -> text
-                        case Missing -> labels.missing
-                        case Failed(val message) -> labels.error(message)
-                    }
+                val sourceId = when (selection.column.key) {
+                    case Pivot(val key) -> key.metric.column
+                    else -> selection.column
+                }
+                val operation = gridFindAggregation(
+                    input.state.sourceColumn(sourceId),
+                    selection.operation
+                )!!
+                val value = when (result.aggregates.total(selection.column)!!) {
+                    case Value(val text) -> text
+                    case Missing -> labels.missing
+                    case Failed(val message) -> labels.error(message)
+                }
                 add(
                     aggregateLabel(labels.value(definition.title, operation.title, value)) {
                         key = selection.column.viewKey
                         fonts = input.fonts
                         theme = input.theme
-                        semantics =
-                            ComponentSemantics(
-                                automationId = Some(f"grid-aggregate-${selection.column.value}")
-                            )
+                        semantics = ComponentSemantics(
+                            automationId = Some(f"grid-aggregate-${selection.column.value}")
+                        )
                     }
                 )
             }

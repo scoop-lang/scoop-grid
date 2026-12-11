@@ -21,22 +21,19 @@ public class GridPinnedRows public constructor(
                 gridRequire(seen.add(key), "duplicate fixed row key")
             }
     }
-    internal fun same(other: GridPinnedRows): Boolean =
-        gridArrayEqual(top, other.top) && gridArrayEqual(bottom, other.bottom)
+    internal fun same(other: GridPinnedRows): Boolean = gridArrayEqual(top, other.top) &&
+        gridArrayEqual(bottom, other.bottom)
     internal fun moved(key: ViewKey, pin: GridRowPin): GridPinnedRows {
-        if (
-            (pin == GridRowPin.Top && top.contains(key)) ||
-                (pin == GridRowPin.Bottom && bottom.contains(key))
+        if ((pin == GridRowPin.Top && top.contains(key)) ||
+            (pin == GridRowPin.Bottom && bottom.contains(key))
         )
             return this
         val nextTop = ArrayList<ViewKey>()
         val nextBottom = ArrayList<ViewKey>()
         for (value in top)
-            if (value != key)
-                nextTop.add(value)
+            if (value != key) nextTop.add(value)
         for (value in bottom)
-            if (value != key)
-                nextBottom.add(value)
+            if (value != key) nextBottom.add(value)
         when (pin) {
             case Top -> nextTop.add(key)
             case Bottom -> nextBottom.add(key)
@@ -48,11 +45,9 @@ public class GridPinnedRows public constructor(
         val nextTop = ArrayList<ViewKey>()
         val nextBottom = ArrayList<ViewKey>()
         for (key in top)
-            if (source.indexOfKey(key) != None)
-                nextTop.add(key)
+            if (source.indexOfKey(key) != None) nextTop.add(key)
         for (key in bottom)
-            if (source.indexOfKey(key) != None)
-                nextBottom.add(key)
+            if (source.indexOfKey(key) != None) nextBottom.add(key)
         return if (nextTop.size == top.size && nextBottom.size == bottom.size)
             this
         else

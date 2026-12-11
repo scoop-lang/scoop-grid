@@ -15,38 +15,42 @@ private class GridEditingTest {
     fun `direct input adopts one empty document and preserves the typed commit baseline`() {
         val editor = gridLongEditor(9007199254740993L)
         val changes = ArrayList<GridChange<EditedRow, Long>>()
-        val column =
-            gridColumn<EditedRow, Long>(
-                GridColumnId("value"),
-                "Value",
-                { row -> row.value },
-                gridLongValues(),
-                edit =
-                    Some(
-                        gridEdit<EditedRow, Long>(
-                            { _ -> editor },
-                            { change, _ -> changes.add(change) }
-                        )
-                    )
+        val column = gridColumn<EditedRow, Long>(
+            GridColumnId("value"),
+            "Value",
+            { row -> row.value },
+            gridLongValues(),
+            edit = Some(
+                gridEdit<EditedRow, Long>(
+                    { _ -> editor },
+                    { change, _ -> changes.add(change) }
+                )
             )
+        )
         val original = EditedRow(9007199254740993L, "before")
-        val draft =
-            column.editing!!.create(GridCellAddress(ViewKey.Number(1L), column.id), original)
+        val draft = column
+            .editing!!
+            .create(GridCellAddress(ViewKey.Number(1L), column.id), original)
         val document = TextEditorState()
         assertFalse(draft.startInput(document)!!.multiline)
         assertTrue(editor.state === document)
         assertEquals("", document.text)
         assertTrue(draft.baselineMatches(original))
-        document.applyInput(
-            TextInputBatch(
-                None,
-                [TextInputOperation.Commit("9223372036854775807", TextReplacement.CurrentSelection)]
+        document
+            .applyInput(
+                TextInputBatch(
+                    None,
+                    [
+                        TextInputOperation
+                            .Commit("9223372036854775807", TextReplacement.CurrentSelection)
+                    ]
+                )
             )
-        )
         when (draft.proposal(EditedRow(original.value, "current"))) {
-            case Submit(val submit) -> submit(
-                GridCommit<EditedRow>({ true }, { _ -> true }, { _ -> true })
-            )
+            case Submit(val submit) ->
+                submit(
+                    GridCommit<EditedRow>({ true }, { _ -> true }, { _ -> true })
+                )
             else -> fail(Some("direct input should produce a typed proposal"))
         }
         assertEquals(9007199254740993L, changes[0L].original)
@@ -60,11 +64,10 @@ private class GridEditingTest {
 
     @Test
     fun `typed drafts preserve integers and distinguish parse errors from validation`() {
-        val labels =
-            GridEditorLabels(
-                invalidInteger = "Use an integer",
-                nonfiniteNumber = "Use a finite number"
-            )
+        val labels = GridEditorLabels(
+            invalidInteger = "Use an integer",
+            nonfiniteNumber = "Use a finite number"
+        )
         val editor = gridLongEditor(9007199254740993L, labels)
         assertEquals("9007199254740993", editor.state.text)
         assertEquals(None, editor.importText("9223372036854775807"))
@@ -89,27 +92,18 @@ private class GridEditingTest {
     fun `typed proposals use the current row and do not submit unchanged or invalid values`() {
         val draft = gridLongEditor(10L)
         val submissions = ArrayList<GridChange<EditedRow, Long>>()
-        val specification =
-            gridEdit<EditedRow, Long>(
-                { _ -> draft },
-                { change, _ -> submissions.add(change) },
-                validate =
-                    {
-                        _,
-                        value -> if (value < 0L)
-                            Some("negative")
-                        else
-                            None
-                    }
-            )
-        val column =
-            gridColumn<EditedRow, Long>(
-                GridColumnId("value"),
-                "Value",
-                { row -> row.value },
-                gridLongValues(),
-                edit = Some(specification)
-            )
+        val specification = gridEdit<EditedRow, Long>(
+            { _ -> draft },
+            { change, _ -> submissions.add(change) },
+            validate = { _, value -> if (value < 0L) Some("negative") else None }
+        )
+        val column = gridColumn<EditedRow, Long>(
+            GridColumnId("value"),
+            "Value",
+            { row -> row.value },
+            gridLongValues(),
+            edit = Some(specification)
+        )
         val address = GridCellAddress(ViewKey.Number(1L), column.id)
         val edit = column.editing!!.create(address, EditedRow(10L, "old"))
         assertTrue(edit.baselineMatches(EditedRow(10L, "new")))
@@ -138,23 +132,25 @@ private class GridEditingTest {
 
     @Test
     fun `text draft composition and undo remain owned by TextEditorState`() {
-        val editor =
-            gridTextEditor(
-                "base",
-                labels = GridEditorLabels(finishComposing = "Finish input first")
-            )
-        editor.state.applyInput(
-            TextInputBatch(
-                None,
-                [
-                    TextInputOperation.Preedit(
-                        "中😀",
-                        Some(Utf8Selection(3L, 3L)),
-                        TextReplacement.CurrentSelection
-                    )
-                ]
-            )
+        val editor = gridTextEditor(
+            "base",
+            labels = GridEditorLabels(finishComposing = "Finish input first")
         )
+        editor
+            .state
+            .applyInput(
+                TextInputBatch(
+                    None,
+                    [
+                        TextInputOperation
+                            .Preedit(
+                                "中😀",
+                                Some(Utf8Selection(3L, 3L)),
+                                TextReplacement.CurrentSelection
+                            )
+                    ]
+                )
+            )
         assertTrue(editor.composing)
         assertEquals(Some("Finish input first"), editor.importText("must not replace preedit"))
         assertTrue(editor.composing)

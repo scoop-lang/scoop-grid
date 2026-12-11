@@ -10,51 +10,42 @@ internal class ExternalProbe {
     var forbidReads = false
     var notifications = 0L
     val retained = ArrayList<ViewKey>()
-    fun source(tree: Boolean = false): GridExternalSource<Long> =
-        GridExternalSource<Long>(
-            {
-                request ->
-                requests.add(request);
-                Some { cancelled += 1L }
-            },
-            blockSize = 2L,
-            quickFilter = true,
-            filters =
-                [
-                    GridExternalFilter(
-                        GridColumnId("id"),
-                        [GridFilterOperator.Equal, GridFilterOperator.Greater]
-                    )
-                ],
-            treeColumn =
-                if (tree)
-                    Some(GridColumnId("id"))
-                else
-                    None
-        )
-    fun columns(): Array<GridColumn<Long>> =
-        [
-            gridColumn<Long, Long>(
+    fun source(tree: Boolean = false): GridExternalSource<Long> = GridExternalSource<Long>(
+        { request ->
+            requests.add(request);
+            Some { cancelled += 1L }
+        },
+        blockSize = 2L,
+        quickFilter = true,
+        filters = [
+            GridExternalFilter(
                 GridColumnId("id"),
-                "ID",
-                {
-                    value ->
-                    assertFalse(forbidReads, Some("external query evaluated a local record"))
-                    reads += 1L
-                    value
-                },
-                gridLongValues(),
-                groupable = true,
-                pivotable = true,
-                aggregations = [gridSumLongAggregation()]
-            ),
-            gridColumn<Long, String>(
-                GridColumnId("text"),
-                "Text",
-                { value -> f"记录 ${value}" },
-                gridTextValues()
+                [GridFilterOperator.Equal, GridFilterOperator.Greater]
             )
-        ]
+        ],
+        treeColumn = if (tree) Some(GridColumnId("id")) else None
+    )
+    fun columns(): Array<GridColumn<Long>> = [
+        gridColumn<Long, Long>(
+            GridColumnId("id"),
+            "ID",
+            { value ->
+                assertFalse(forbidReads, Some("external query evaluated a local record"))
+                reads += 1L
+                value
+            },
+            gridLongValues(),
+            groupable = true,
+            pivotable = true,
+            aggregations = [gridSumLongAggregation()]
+        ),
+        gridColumn<Long, String>(
+            GridColumnId("text"),
+            "Text",
+            { value -> f"记录 ${value}" },
+            gridTextValues()
+        )
+    ]
     fun model(query: GridQuery = GridQuery(), tree: Boolean = false): DataGridState<Long> =
         DataGridState<Long>(
             columns = columns(),
@@ -64,10 +55,8 @@ internal class ExternalProbe {
             onQueryChange = Some { _ -> notifications += 1L }
         )
     val last: GridExternalRequest<Long> get() = requests[requests.size - 1L]
-    fun attach(model: DataGridState<Long>): Closeable =
-        model.attachExternal {
-            Array<GridRowKey>(retained.size) { at -> GridRowKey.Data(retained[at]) }
-        }
+    fun attach(model: DataGridState<Long>): Closeable = model
+        .attachExternal { Array<GridRowKey>(retained.size) { at -> GridRowKey.Data(retained[at]) } }
 }
 
 internal fun externalPosition(
@@ -89,15 +78,17 @@ internal fun externalPage(
     count: Long,
     total: Long? = None,
     end: Boolean = false
-): GridExternalPage<Long> =
-    GridExternalPage(
-        Array<GridExternalItem<Long>>(count) { index -> externalItem(start + index) },
-        total,
-        end
-    )
+): GridExternalPage<Long> = GridExternalPage(
+    Array<GridExternalItem<Long>>(count) { index -> externalItem(start + index) },
+    total,
+    end
+)
 
-internal fun externalAddress(value: Long, column: String = "id"): GridCellAddress =
-    GridCellAddress(ViewKey.Number(value), GridColumnId(column))
+internal fun externalAddress(value: Long, column: String = "id"): GridCellAddress = GridCellAddress(
+    ViewKey.Number(value),
+    GridColumnId(column)
+)
 
-internal fun externalPath(value: Long): GridGroupPath =
-    GridGroupPath([GridGroupPart(GridColumnId("id"), GridLiteral.Integer(value))])
+internal fun externalPath(value: Long): GridGroupPath = GridGroupPath(
+    [GridGroupPart(GridColumnId("id"), GridLiteral.Integer(value))]
+)

@@ -1,4 +1,4 @@
-package scoop.grid.tests.columns
+package scoop.tests.grid.columns
 
 import scoop.graphics.Point
 import scoop.grid.*
@@ -21,9 +21,8 @@ private class GridColumnsWindowTest {
         val probe = ColumnsProbe()
         try {
             context(probe.theme) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -33,8 +32,7 @@ private class GridColumnsWindowTest {
             println(probe.diagnostic);
             reportColumnsFailure(error)
             throw error
-        }
-        finally {
+        } finally {
             probe.close()
         }
     }
@@ -44,23 +42,25 @@ private fun reportColumnsFailure(error: Throwable) {
     if (error is ResourceUseException) {
         reportColumnsFailure(error.primaryFailure)
         reportColumnsFailure(error.cleanupFailure)
-    } else
-        if (error is AssertionFailure) {
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        } else
-            if (error is Exception) {
-                println(error.message ?: "column window failure")
-                error.printStackTrace()
-            }
+    } else if (error is AssertionFailure) {
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    } else if (error is Exception) {
+        println(error.message ?: "column window failure")
+        error.printStackTrace()
+    }
 }
 
-internal class ColumnsProbe: Closeable {
+internal class ColumnsProbe : Closeable {
     var rows = columnRows()
     var queryEvents = 0
-    val original =
-        DataGridState(rows, columnDefinitions(this), columnQuery(), Some { _ -> queryEvents += 1 })
+    val original = DataGridState(
+        rows,
+        columnDefinitions(this),
+        columnQuery(),
+        Some { _ -> queryEvents += 1 }
+    )
     val originalResult = original.result
     val selected = state(original)
     val model: DataGridState<Long> get() = selected.value
@@ -83,8 +83,8 @@ internal class ColumnsProbe: Closeable {
     var waiting = false
     var waitingInput = false
     var retry = false
-    val diagnostic: String get() =
-        f"columns phase=${phase}, waiting=${waiting}, retry=${retry}, queryEvents=${
+    val diagnostic: String
+        get() = f"columns phase=${phase}, waiting=${waiting}, retry=${retry}, queryEvents=${
             queryEvents
         }, scroll=${scroll.offset.x}"
     var active: ActiveApplication? = None
@@ -138,20 +138,19 @@ internal class ColumnsProbe: Closeable {
         submissions += 1
         pending = Some(completion)
         val before = rows
-        pendingRows =
-            Some(
-                TableRows(
-                    Array<TableRecord<Long>>(before.count) {
-                        index -> TableRecord(
-                            before.keyAt(index),
-                            if (before.keyAt(index) == change.address.row.dataKey!!)
-                                change.value
-                            else
-                                before.rowAt(index)
-                        )
-                    }
-                )
+        pendingRows = Some(
+            TableRows(
+                Array<TableRecord<Long>>(before.count) { index ->
+                    TableRecord(
+                        before.keyAt(index),
+                        if (before.keyAt(index) == change.address.row.dataKey!!)
+                            change.value
+                        else
+                            before.rowAt(index)
+                    )
+                }
             )
+        )
     }
     fun event(host: UiHost, application: ActiveApplication, event: ApplicationEvent) {
         when (event) {
@@ -159,8 +158,8 @@ internal class ColumnsProbe: Closeable {
                 active = Some(application)
                 uiHost = Some(host)
                 application.setControlFlow(ControlFlow.WaitUntil(timeout))
-                val native =
-                    application.createWindow(
+                val native = application
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid column tools";
                             size = LogicalSize(960.0, 660.0)
@@ -171,42 +170,47 @@ internal class ColumnsProbe: Closeable {
                 idleDeadline = Some(native.createDeadline { moveIdleTick() })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> view = Some(ViewProbe(pointer))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) -> view = Some(ViewProbe(pointer))
+                                }
                             }
                         }
-                    }
                 }
                 ui = host.attach(native, { mount -> ColumnsScene(this, mount) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> root =
-                                    Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) ->
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(application.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(application.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
+
             case NewEvents(StartCause.Deadline) -> {
                 if (MonotonicTimeSource.now() >= timeout)
                     fail(Some(f"${diagnostic}, nativeFocus=${window?.isFocused ?: false}"))
             }
+
             else -> {}
         }
     }
@@ -214,27 +218,25 @@ internal class ColumnsProbe: Closeable {
         held.add(node);
         return node
     }
-    fun identified(id: String): NativeNode =
-        keep(root!!.find(id) ?: fail(Some(f"missing id ${id} at ${phase}")))
+    fun identified(id: String): NativeNode = keep(
+        root!!.find(id) ?: fail(Some(f"missing id ${id} at ${phase}"))
+    )
     fun find(
         node: NativeNode,
         name: String,
         value: Boolean = false,
         role: String? = None
     ): NativeNode? {
-        if (
-            node.flag(0) &&
-                node.text(
-                    if (value)
-                        1
-                    else
-                        0,
+        if (node.flag(0) &&
+            node
+                .text(
+                    if (value) 1 else 0,
                     Some(name)
                 ) &&
-                (role == None || node.text(2, role))
+            (role == None || node.text(2, role))
         )
             return Some(node)
-        for (index in 0L ..< node.count) {
+        for (index in 0L..<node.count) {
             val found = find(keep(node.child(index)), name, value, role)
             when (found) {
                 case Some(_) -> return found;
@@ -243,14 +245,14 @@ internal class ColumnsProbe: Closeable {
         }
         return None
     }
-    fun named(name: String): NativeNode =
-        find(root!!, name) ?: fail(Some(f"missing ${name} at ${phase}"))
-    fun menu(name: String): NativeNode =
-        find(root!!, name, role = Some("AXMenuItem")) ?:
-            fail(Some(f"missing menu ${name} at ${phase}"))
+    fun named(name: String): NativeNode = find(root!!, name) ?:
+        fail(Some(f"missing ${name} at ${phase}"))
+    fun menu(name: String): NativeNode = find(root!!, name, role = Some("AXMenuItem")) ?:
+        fail(Some(f"missing menu ${name} at ${phase}"))
     fun caption(text: String) {
         when (find(root!!, text, true)) {
             case Some(_) -> {};
+
             case None -> {
                 named(text);
                 Unit
@@ -262,8 +264,7 @@ internal class ColumnsProbe: Closeable {
     }
     fun entry(id: String): GridColumnState {
         for (entry in model.columnState)
-            if (entry.id.value == id)
-                return entry
+            if (entry.id.value == id) return entry
         return fail(Some(f"missing state ${id}"))
     }
     fun controls(id: String) {
@@ -280,12 +281,12 @@ internal class ColumnsProbe: Closeable {
         waitingInput = true
         // Input dispatch precedes the next owner mailbox batch.
         assertTrue(
-            active!!.proxy().post {
-                _ ->
-                waitingInput = false
-                if (!finished)
-                    frame?.requestFrame()
-            }
+            active!!
+                .proxy()
+                .post { _ ->
+                    waitingInput = false
+                    if (!finished) frame?.requestFrame()
+                }
         )
     }
     public override fun close() {
@@ -298,8 +299,7 @@ internal class ColumnsProbe: Closeable {
     }
 }
 
-internal fun <Row> nativeGridData(row: GridRow<Row>): Row =
-    when (row) {
-        case Data(val value, _) -> value
-        else -> fail(Some("expected a business record"))
-    }
+internal fun <Row> nativeGridData(row: GridRow<Row>): Row = when (row) {
+    case Data(val value, _) -> value
+    else -> fail(Some("expected a business record"))
+}

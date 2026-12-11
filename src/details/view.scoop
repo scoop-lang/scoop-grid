@@ -19,7 +19,7 @@ internal class GridDetailProps<Row>(
 internal class GridDetailView<Row>(
     private val props: Props<GridDetailProps<Row>>,
     scope: ComponentScope
-): Element<GridCellClip>(scope) {
+) : Element<GridCellClip>(scope) {
     private val input = scope.input
     private val semantics = scope.semantics(SemanticRole.Group)
     private val area = scope.createArea(focusable = true)
@@ -28,20 +28,22 @@ internal class GridDetailView<Row>(
     init {
         semantics.bindFocus(Some(focus))
         scope.routeChildren(area)
-        scope.resource {
-            area.scope.addDefaultAction {
-                context, event ->
-                val key =
-                    when (event) {
-                        case Keyboard(val value) -> value
-                        else -> return@addDefaultAction
+        scope
+            .resource {
+                area
+                    .scope
+                    .addDefaultAction { context, event ->
+                        val key = when (event) {
+                            case Keyboard(val value) -> value
+                            else -> return@addDefaultAction
+                        }
+                        if (gridPlainKey(key) && key.logicalKey == LogicalKey.Named(NamedKey.Escape)
+                        ) {
+                            if (props.value.session.detailActions.restore(props.value.info.parent))
+                                context.consume()
+                        }
                     }
-                if (gridPlainKey(key) && key.logicalKey == LogicalKey.Named(NamedKey.Escape)) {
-                    if (props.value.session.detailActions.restore(props.value.info.parent))
-                        context.consume()
-                }
             }
-        }
     }
     public override fun onMount() {
         props.value.session.detailActions.register(props.value.info.parent, input)
@@ -52,9 +54,13 @@ internal class GridDetailView<Row>(
     public override fun update(): UiInvalidation {
         area.scope.enabled = props.value.enabled
         scope.routeSemanticsChildren(Some(semantics))
-        semantics.update(
-            SemanticProperties(name = Some(props.value.info.label), enabled = props.value.enabled)
-        )
+        semantics
+            .update(
+                SemanticProperties(
+                    name = Some(props.value.info.label),
+                    enabled = props.value.enabled
+                )
+            )
         return UiInvalidation.Layout
     }
     public override fun measure(context: MeasureContext, constraints: Constraints): LayoutResult<
@@ -85,14 +91,18 @@ internal class GridDetailView<Row>(
         )
     }
     public override fun scene(context: SceneContext, clip: GridCellClip) {
-        context.withScrollReveal(clip.viewport, clip.region, clip.axes) {
-            body -> if (clip.fixedRow)
-                body.withScrollReveal(clip.viewport, clip.region, ScrollAxes.Horizontal) {
-                    fixed -> present(fixed, clip.bounds)
-                }
-            else
-                present(body, clip.bounds)
-        }
+        context
+            .withScrollReveal(clip.viewport, clip.region, clip.axes) { body ->
+                if (clip.fixedRow)
+                    body
+                        .withScrollReveal(clip.viewport, clip.region, ScrollAxes.Horizontal) {
+                            fixed
+                            ->
+                            present(fixed, clip.bounds)
+                        }
+                else
+                    present(body, clip.bounds)
+            }
     }
     private fun present(context: SceneContext, clip: Rect) {
         val palette = props.value.appearance.theme.tokens.palette

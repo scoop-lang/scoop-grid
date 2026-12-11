@@ -1,4 +1,4 @@
-package scoop.grid.tests.tree
+package scoop.tests.grid.tree
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -6,7 +6,7 @@ import scoop.surface.FrameSubmission
 import scoop.test.*
 import scoop.ui.*
 
-internal class TreeScene(private val probe: TreeProbe, scope: ComponentScope): Component(scope) {
+internal class TreeScene(private val probe: TreeProbe, scope: ComponentScope) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         return element(
@@ -21,18 +21,15 @@ internal class TreeScene(private val probe: TreeProbe, scope: ComponentScope): C
                     width = Some(620.0)
                     height = 570.0
                     rowHeight = 44.0
-                    rowSizing =
-                        GridRowSizing.Explicit {
-                            row ->
+                    rowSizing = GridRowSizing
+                        .Explicit { row ->
                             assertTrue(row.index >= 0L && row.index < 1000L)
                             44.0
                         }
-                    columnSpans =
-                        Some {
-                            row ->
-                            assertTrue(row.amount > 0L);
-                            []
-                        }
+                    columnSpans = Some { row ->
+                        assertTrue(row.amount > 0L);
+                        []
+                    }
                     handle = Some(probe.handle)
                     enabled = probe.enabled.value
                 },
@@ -51,9 +48,8 @@ private class TreeLayoutProps(
     val enabled: Boolean
 )
 
-private class TreeLayout(private val props: Props<TreeLayoutProps>, scope: ComponentScope): Element<
-    Unit
->(scope) {
+private class TreeLayout(private val props: Props<TreeLayoutProps>, scope: ComponentScope) :
+    Element<Unit>(scope) {
     init {
         props.value.probe.frame = Some(scope)
     }
@@ -71,16 +67,16 @@ private class TreeLayout(private val props: Props<TreeLayoutProps>, scope: Compo
     public override fun scene(context: SceneContext, value: Unit) {
         val input = props.value
         context.children()
-        context.onFrameComplete {
-            frame -> if (
-                frame.submission ==
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission ==
                     FrameSubmission.Accepted &&
                     input.result ===
                     input.probe.model.result &&
                     input.enabled ==
                     input.probe.enabled.value
-            )
-                input.probe.accepted()
-        }
+                )
+                    input.probe.accepted()
+            }
     }
 }

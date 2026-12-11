@@ -33,12 +33,8 @@ private fun gridFindStep(
     }
     if (at.column < columns - 1L)
         return Some(GridFindStep(GridFindPosition(at.row, at.column + 1L), false))
-    if (at.row < rows - 1L)
-        return Some(GridFindStep(GridFindPosition(at.row + 1L, 0L), false))
-    return if (wrap)
-        Some(GridFindStep(GridFindPosition(0L, 0L), true))
-    else
-        None
+    if (at.row < rows - 1L) return Some(GridFindStep(GridFindPosition(at.row + 1L, 0L), false))
+    return if (wrap) Some(GridFindStep(GridFindPosition(0L, 0L), true)) else None
 }
 
 internal fun <Row> gridFindCell(
@@ -51,36 +47,26 @@ internal fun <Row> gridFindCell(
     matchCase: Boolean,
     wrap: Boolean
 ): GridFindMatch? {
-    if (text == "" || rows.count == 0L)
-        return None
+    if (text == "" || rows.count == 0L) return None
     val columns = ArrayList<GridColumn<Row>>()
     var afterColumn: Long? = None
     for (entry in gridOrderedColumnStates(states)) {
         if (entry.visible) {
-            if (after?.column == Some(entry.id))
-                afterColumn = Some(columns.size)
+            if (after?.column == Some(entry.id)) afterColumn = Some(columns.size)
             columns.add(definitions.get(entry.id))
         }
     }
-    if (columns.size == 0L)
-        return None
+    if (columns.size == 0L) return None
     var searchable = false
     for (column in columns)
-        if (column.exportable)
-            searchable = true
-    if (!searchable)
-        return None
-    val afterRow =
-        when (after) {
-            case Some(val address) -> if (address.row.hasCells)
-                rows.indexOfKey(address.row)
-            else
-                None
-            case None -> None
-        }
-    val beginning =
-        when ((afterRow, afterColumn)) {
-            case(Some(val row), Some(val column)) ->
+        if (column.exportable) searchable = true
+    if (!searchable) return None
+    val afterRow = when (after) {
+        case Some(val address) -> if (address.row.hasCells) rows.indexOfKey(address.row) else None
+        case None -> None
+    }
+    val beginning = when ((afterRow, afterColumn)) {
+        case(Some(val row), Some(val column)) ->
             gridFindStep(
                 GridFindPosition(row, column),
                 rows.count,
@@ -89,19 +75,16 @@ internal fun <Row> gridFindCell(
                 wrap
             ) ?:
                 return None
-            else -> GridFindStep(
+        else ->
+            GridFindStep(
                 if (backwards)
                     GridFindPosition(rows.count - 1L, columns.size - 1L)
                 else
                     GridFindPosition(0L, 0L),
                 false
             )
-        }
-    val needle =
-        if (matchCase)
-            text
-        else
-            text.lowercaseAscii()
+    }
+    val needle = if (matchCase) text else text.lowercaseAscii()
     var at = beginning.position
     var wrapped = beginning.wrapped
     var cachedIndex = -1L
@@ -117,11 +100,7 @@ internal fun <Row> gridFindCell(
             }
             when (cachedRow!!.text(column, labelColumn)) {
                 case Some(val value) -> {
-                    val candidate =
-                        if (matchCase)
-                            value
-                        else
-                            value.lowercaseAscii()
+                    val candidate = if (matchCase) value else value.lowercaseAscii()
                     if (candidate.contains(needle))
                         return Some(
                             GridFindMatch(
@@ -130,13 +109,13 @@ internal fun <Row> gridFindCell(
                             )
                         )
                 }
+
                 case None -> {}
             }
         }
         val next = gridFindStep(at, rows.count, columns.size, backwards, wrap) ?: return None
         at = next.position
         wrapped = wrapped || next.wrapped
-        if (at == beginning.position)
-            return None
+        if (at == beginning.position) return None
     }
 }

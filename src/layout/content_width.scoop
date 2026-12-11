@@ -14,14 +14,14 @@ internal fun gridMeasureColumnContent(
     bodyExtent: Double
 ): GridColumnMeasured {
     val input = LayoutInput(plan.probing(probe))
-    val header =
-        context.measureChild(
+    val header = context
+        .measureChild(
             0L,
             Constraints(minHeight = plan.headerHeight, maxHeight = Some(plan.headerHeight)),
             input
         )
-    val body =
-        context.measureChild(
+    val body = context
+        .measureChild(
             1L,
             Constraints(minHeight = bodyExtent, maxHeight = Some(bodyExtent)),
             input
@@ -39,11 +39,10 @@ internal fun <Row> gridMeasureContentRows(
 ): LayoutResult<Rect> {
     var width = 0.0
     for (index in probe.rows) {
-        if (!source.rowKeyAt(index).hasCells)
-            continue
+        if (!source.rowKeyAt(index).hasCells) continue
         val height = plan.rows.index.extent(index)
-        val row =
-            context.measureItem(index, Constraints(minHeight = height, maxHeight = Some(height)))
+        val row = context
+            .measureItem(index, Constraints(minHeight = height, maxHeight = Some(height)))
         width = max(width, row.size.width)
     }
     val offset = plan.scroll.presentationOffset
@@ -66,27 +65,24 @@ internal fun gridMeasureContentCell(
     header: Boolean,
     item: Long? = None
 ): LayoutResult<Unit> {
-    val headerBox =
-        if (header)
-            Some(
-                plan.headers.box(
+    val headerBox = if (header)
+        Some(
+            plan
+                .headers
+                .box(
                     probe.column,
                     plan.columns,
                     plan.scroll.presentationOffset.x,
                     plan.headerRowHeight,
                     plan.headerHeight
                 )
-            )
-        else
-            None
-    val height =
-        if (header)
-            headerBox!!.height
-        else
-            constraints.maxHeight ?: plan.rows.estimate
+        )
+    else
+        None
+    val height = if (header) headerBox!!.height else constraints.maxHeight ?: plan.rows.estimate
     val box = plan.columns.box(probe.column, plan.scroll.presentationOffset.x, height)
-    val child =
-        context.measureItem(
+    val child = context
+        .measureItem(
             item ?: probe.column,
             Constraints(minHeight = height, maxHeight = Some(height)),
             LayoutInput(
@@ -95,17 +91,13 @@ internal fun gridMeasureContentCell(
                     if (header)
                         headerBox!!.region
                     else
-                        plan.columns.region(
-                            probe.column,
-                            if (header)
-                                0.0
-                            else
-                                plan.headerHeight,
-                            if (header)
-                                plan.headerHeight
-                            else
-                                plan.bodyHeight
-                        ),
+                        plan
+                            .columns
+                            .region(
+                                probe.column,
+                                if (header) 0.0 else plan.headerHeight,
+                                if (header) plan.headerHeight else plan.bodyHeight
+                            ),
                     ScrollAxes.Both,
                     plan.viewport,
                     measure = GridCellMeasure.Width

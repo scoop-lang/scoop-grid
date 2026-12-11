@@ -32,24 +32,21 @@ private class GridExternalEdgesTest {
     @Test
     fun `a synchronous out of range reply requests the actual final page once`() {
         val probe = ExternalProbe()
-        val source =
-            GridExternalSource<Long>(
-                {
-                    request ->
-                    probe.requests.add(request)
-                    if (request.range.offset > 0L)
-                        request.complete(externalPage(0L, 0L, Some(2L), true))
-                    else
-                        request.complete(externalPage(0L, 2L, Some(2L), true))
-                    None
-                }
-            )
-        val model =
-            DataGridState<Long>(
-                columns = probe.columns(),
-                external = Some(source),
-                query = GridQuery(pagination = GridPagination.Page(7L, 2L))
-            )
+        val source = GridExternalSource<Long>(
+            { request ->
+                probe.requests.add(request)
+                if (request.range.offset > 0L)
+                    request.complete(externalPage(0L, 0L, Some(2L), true))
+                else
+                    request.complete(externalPage(0L, 2L, Some(2L), true))
+                None
+            }
+        )
+        val model = DataGridState<Long>(
+            columns = probe.columns(),
+            external = Some(source),
+            query = GridQuery(pagination = GridPagination.Page(7L, 2L))
+        )
         val consumer = probe.attach(model)
         assertEquals(2L, probe.requests.size)
         assertEquals(GridPagination.Page(0L, 2L), model.query.pagination)
@@ -63,9 +60,11 @@ private class GridExternalEdgesTest {
         val probe = ExternalProbe()
         val model = probe.model(tree = true)
         val consumer = probe.attach(model)
-        probe.last.complete(
-            GridExternalPage([externalItem(0L, true), externalItem(9L)], Some(2L), true)
-        )
+        probe
+            .last
+            .complete(
+                GridExternalPage([externalItem(0L, true), externalItem(9L)], Some(2L), true)
+            )
         model.setExpanded(GridRowKey.Data(ViewKey.Number(0L)), true)
         probe.last.complete(externalPage(10L, 2L, Some(2L), true))
         probe.retained.add(ViewKey.Number(10L))
@@ -81,13 +80,12 @@ private class GridExternalEdgesTest {
     @Test
     fun `returned eligibility updates known selections while missing identities remain selected`() {
         val probe = ExternalProbe()
-        val model =
-            DataGridState<Long>(
-                columns = probe.columns(),
-                external = Some(probe.source()),
-                rowSelection = GridRowSelectionMode.Multiple,
-                selectable = Some { row -> row % 2L == 0L }
-            )
+        val model = DataGridState<Long>(
+            columns = probe.columns(),
+            external = Some(probe.source()),
+            rowSelection = GridRowSelectionMode.Multiple,
+            selectable = Some { row -> row % 2L == 0L }
+        )
         model.setSelectedRows([ViewKey.Number(0L), ViewKey.Number(1L), ViewKey.Number(77L)])
         val consumer = probe.attach(model)
         probe.last.complete(externalPage(0L, 2L, Some(4L)))

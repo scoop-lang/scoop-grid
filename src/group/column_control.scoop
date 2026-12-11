@@ -19,24 +19,20 @@ internal fun <Row> gridColumnGroupingControl(
     val level = gridGroupingLevel(model.query, id)
     val levels = ArrayList<Choice<Long>>()
     levels.add(Choice(ViewKey.Number(0L), 0L, labels.none))
-    val maximum =
-        model.query.grouping.size +
-            if (level == 0L)
-                1L
-            else
-                0L
-    for (index in 1L .. maximum)
+    val maximum = model.query.grouping.size + if (level == 0L) 1L else 0L
+    for (index in 1L..maximum)
         levels.add(Choice(ViewKey.Number(index), index, labels.level(index)))
     val metrics = ArrayList<Choice<GridGroupSortBy>>()
     metrics.add(Choice(ViewKey.Number(0L), GridGroupSortBy.Value, labels.value))
     for (metric in model.query.aggregations)
-        metrics.add(
-            Choice(
-                ViewKey.Text(metric.column.value),
-                GridGroupSortBy.Aggregate(metric.column),
-                labels.metric(model.sourceColumn(metric.column).title)
+        metrics
+            .add(
+                Choice(
+                    ViewKey.Text(metric.column.value),
+                    GridGroupSortBy.Aggregate(metric.column),
+                    labels.metric(model.sourceColumn(metric.column).title)
+                )
             )
-        )
     return column {
         spacing = 6.0
         alignment = CrossAlignment.Stretch
@@ -44,8 +40,8 @@ internal fun <Row> gridColumnGroupingControl(
             groupSelect(
                 binding<Long?>(
                     { Some(gridGroupingLevel(model.query, id)) },
-                    {
-                        value -> when (value) {
+                    { value ->
+                        when (value) {
                             case Some(val next) -> change(gridMoveGrouping(model.query, id, next))
                             case None -> {}
                         }
@@ -65,18 +61,19 @@ internal fun <Row> gridColumnGroupingControl(
                 groupSelect(
                     binding<GridGroupSortBy?>(
                         { Some(gridColumnGroupSort(model.query, id).by) },
-                        {
-                            value -> when (value) {
-                                case Some(val next) -> change(
-                                    gridChangeGroupSort(
-                                        model.query,
-                                        GridGroupSort(
-                                            id,
-                                            next,
-                                            gridColumnGroupSort(model.query, id).direction
+                        { value ->
+                            when (value) {
+                                case Some(val next) ->
+                                    change(
+                                        gridChangeGroupSort(
+                                            model.query,
+                                            GridGroupSort(
+                                                id,
+                                                next,
+                                                gridColumnGroupSort(model.query, id).direction
+                                            )
                                         )
                                     )
-                                )
                                 case None -> {}
                             }
                         }
@@ -87,26 +84,30 @@ internal fun <Row> gridColumnGroupingControl(
                     this.enabled = enabled
                     this.fonts = fonts
                     this.theme = theme
-                    semantics =
-                        gridColumnControl(id, "group-sort", labels.sortName(definition.title))
+                    semantics = gridColumnControl(
+                        id,
+                        "group-sort",
+                        labels.sortName(definition.title)
+                    )
                 }
             )
             add(
                 groupSelect(
                     binding<GridSortDirection?>(
                         { Some(gridColumnGroupSort(model.query, id).direction) },
-                        {
-                            value -> when (value) {
-                                case Some(val next) -> change(
-                                    gridChangeGroupSort(
-                                        model.query,
-                                        GridGroupSort(
-                                            id,
-                                            gridColumnGroupSort(model.query, id).by,
-                                            next
+                        { value ->
+                            when (value) {
+                                case Some(val next) ->
+                                    change(
+                                        gridChangeGroupSort(
+                                            model.query,
+                                            GridGroupSort(
+                                                id,
+                                                gridColumnGroupSort(model.query, id).by,
+                                                next
+                                            )
                                         )
                                     )
-                                )
                                 case None -> {}
                             }
                         }
@@ -120,25 +121,27 @@ internal fun <Row> gridColumnGroupingControl(
                     this.enabled = enabled
                     this.fonts = fonts
                     this.theme = theme
-                    semantics =
-                        gridColumnControl(
-                            id,
-                            "group-direction",
-                            labels.directionName(definition.title)
-                        )
+                    semantics = gridColumnControl(
+                        id,
+                        "group-direction",
+                        labels.directionName(definition.title)
+                    )
                 }
             )
             add(
                 groupSelect(
                     binding<GridTotalPlacement?>(
                         { Some(model.query.groupTotals.placement) },
-                        {
-                            value -> when (value) {
-                                case Some(val next) -> change(
-                                    model.query.withGroupTotals(
-                                        GridTotals(next, model.query.groupTotals.label)
+                        { value ->
+                            when (value) {
+                                case Some(val next) ->
+                                    change(
+                                        model
+                                            .query
+                                            .withGroupTotals(
+                                                GridTotals(next, model.query.groupTotals.label)
+                                            )
                                     )
-                                )
                                 case None -> {}
                             }
                         }
@@ -161,51 +164,33 @@ internal fun <Row> gridColumnGroupingControl(
 }
 
 private fun gridGroupingLevel(query: GridQuery, id: GridColumnId): Long {
-    for (index in 0L ..< query.grouping.size)
-        if (query.grouping[index] == id)
-            return index + 1L
+    for (index in 0L..<query.grouping.size)
+        if (query.grouping[index] == id) return index + 1L
     return 0L
 }
 
 private fun gridMoveGrouping(query: GridQuery, id: GridColumnId, level: Long): GridQuery {
     val others = ArrayList<GridColumnId>()
     for (column in query.grouping)
-        if (column != id)
-            others.add(column)
-    if (level == 0L)
-        return query.withGrouping(others.toArray())
-    val at =
-        if (level > others.size + 1L)
-            others.size
-        else
-            level - 1L
-    val next =
-        Array<GridColumnId>(others.size + 1L) {
-            index -> if (index == at)
-                id
-            else
-                others[
-                    if (index < at)
-                        index
-                    else
-                        index - 1L
-                ]
-        }
+        if (column != id) others.add(column)
+    if (level == 0L) return query.withGrouping(others.toArray())
+    val at = if (level > others.size + 1L) others.size else level - 1L
+    val next = Array<GridColumnId>(others.size + 1L) { index ->
+        if (index == at) id else others[if (index < at) index else index - 1L]
+    }
     return query.withGrouping(next)
 }
 
 private fun gridColumnGroupSort(query: GridQuery, id: GridColumnId): GridGroupSort {
     for (sort in query.groupSorting)
-        if (sort.column == id)
-            return sort
+        if (sort.column == id) return sort
     return GridGroupSort(id)
 }
 
 private fun gridChangeGroupSort(query: GridQuery, sort: GridGroupSort): GridQuery {
     val values = ArrayList<GridGroupSort>()
     for (value in query.groupSorting)
-        if (value.column != sort.column)
-            values.add(value)
+        if (value.column != sort.column) values.add(value)
     values.add(sort)
     return query.withGroupSorting(values.toArray())
 }

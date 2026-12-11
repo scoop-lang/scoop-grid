@@ -8,25 +8,25 @@ internal fun <Row> gridPresentPivot(
     includeGroups: Boolean = true
 ): (GridResult<Row>, GridQuery) {
     when (pivot.groups) {
-        case Some(val groups) -> return gridPresentGroups(
-            groups,
-            query,
-            expanded,
-            GridPinnedRows(),
-            includeGroups,
-            previous,
-            false
-        )
+        case Some(val groups) ->
+            return gridPresentGroups(
+                groups,
+                query,
+                expanded,
+                GridPinnedRows(),
+                includeGroups,
+                previous,
+                false
+            )
         case None -> {}
     }
     val bounds = gridPageRange(1L, query.pagination)
     val empty = GridDataRows(GridPageRows(pivot.ordered, 0L, 0L))
-    val rows =
-        GridWithTotalRows(
-            empty,
-            GridTotalRow(GridTotalKey.AllFiltered, query.totals.label, pivot.aggregates),
-            true
-        )
+    val rows = GridWithTotalRows(
+        empty,
+        GridTotalRow(GridTotalKey.AllFiltered, query.totals.label, pivot.aggregates),
+        true
+    )
     return (
         GridResult(
             rows,

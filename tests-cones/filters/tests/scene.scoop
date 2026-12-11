@@ -1,4 +1,4 @@
-package scoop.grid.tests.filters
+package scoop.tests.grid.filters
 
 import scoop.datetime.LocalDate
 import scoop.graphics.*
@@ -7,11 +7,14 @@ import scoop.surface.FrameSubmission
 import scoop.ui.*
 import scoop.ui.component.CalendarLocale
 
-internal class FilterScene(private val probe: FilterProbe, scope: ComponentScope): Component(
-    scope
-) {
-    private val calendarLocale =
-        CalendarLocale(previousMonth = "Earlier month", nextMonth = "Later month")
+internal class FilterScene(private val probe: FilterProbe, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
+    private val calendarLocale = CalendarLocale(
+        previousMonth = "Earlier month",
+        nextMonth = "Later month"
+    )
     public override fun render(): View {
         val probe = this.probe
         val calendarLocale = this.calendarLocale
@@ -26,23 +29,23 @@ internal class FilterScene(private val probe: FilterProbe, scope: ComponentScope
                     referenceDate = Some(LocalDate(2026, 11, 20))
                     labels = GridFilterLabels(calendarLocale = calendarLocale)
                     if (probe.localized.value)
-                        labels =
-                            GridFilterLabels(
-                                apply = "Apply",
-                                applyName = "Apply conditions",
-                                name = "Conditions",
-                                conditionTitle = { path, title -> f"Rule ${path} ${title}" },
-                                valueName = { title -> f"${title} value" },
-                                columnName = { title -> f"${title} column" },
-                                operatorName = { title -> f"${title} operator" },
-                                between = "Within range",
-                                candidatesName = { title -> f"${title} candidates" },
-                                loadedStatus =
-                                    { selected, shown -> f"chosen:${selected}; shown:${shown}" },
-                                invalidDate = "Use an ISO date",
-                                error = { text -> f"Problem:${text}" },
-                                calendarLocale = calendarLocale
-                            )
+                        labels = GridFilterLabels(
+                            apply = "Apply",
+                            applyName = "Apply conditions",
+                            name = "Conditions",
+                            conditionTitle = { path, title -> f"Rule ${path} ${title}" },
+                            valueName = { title -> f"${title} value" },
+                            columnName = { title -> f"${title} column" },
+                            operatorName = { title -> f"${title} operator" },
+                            between = "Within range",
+                            candidatesName = { title -> f"${title} candidates" },
+                            loadedStatus = { selected, shown ->
+                                f"chosen:${selected}; shown:${shown}"
+                            },
+                            invalidDate = "Use an ISO date",
+                            error = { text -> f"Problem:${text}" },
+                            calendarLocale = calendarLocale
+                        )
                 },
                 dataGrid(probe.model) {
                     handle = Some(probe.handle)
@@ -56,9 +59,10 @@ internal class FilterScene(private val probe: FilterProbe, scope: ComponentScope
     }
 }
 
-private class FilterLayout(private val probe: FilterProbe, scope: ComponentScope): Element<Unit>(
-    scope
-) {
+private class FilterLayout(private val probe: FilterProbe, scope: ComponentScope) :
+    Element<Unit>(
+        scope
+    ) {
     init {
         probe.frame = Some(scope)
     }
@@ -73,9 +77,9 @@ private class FilterLayout(private val probe: FilterProbe, scope: ComponentScope
     }
     public override fun scene(context: SceneContext, value: Unit) {
         context.children()
-        context.onFrameComplete {
-            frame -> if (frame.submission == FrameSubmission.Accepted)
-                probe.accepted()
-        }
+        context
+            .onFrameComplete { frame ->
+                if (frame.submission == FrameSubmission.Accepted) probe.accepted()
+            }
     }
 }

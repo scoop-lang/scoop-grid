@@ -1,4 +1,4 @@
-package scoop.grid.examples.details
+package scoop.examples.grid.details
 
 import scoop.grid.*
 import scoop.ui.*
@@ -15,24 +15,23 @@ internal class OrderDetail(val number: Long) {
     val notes = TextEditorState("请在到货前联系收货人。")
     val priority = state<Long?>(Some(1L))
     val handle = DataGridHandle()
-    private var rows =
-        TableRows(
-            [
-                TableRecord(ViewKey.Number(0L), OrderItem("桌面工作站", number % 4L + 1L, "陈琳")),
-                TableRecord(ViewKey.Number(1L), OrderItem("显示器", number % 3L + 2L, "李明")),
-                TableRecord(ViewKey.Number(2L), OrderItem("配件套装", number % 4L + 3L, "王华"))
-            ]
+    private var rows = TableRows(
+        [
+            TableRecord(ViewKey.Number(0L), OrderItem("桌面工作站", number % 4L + 1L, "陈琳")),
+            TableRecord(ViewKey.Number(1L), OrderItem("显示器", number % 3L + 2L, "李明")),
+            TableRecord(ViewKey.Number(2L), OrderItem("配件套装", number % 4L + 3L, "王华"))
+        ]
+    )
+    private val model = DataGridState(
+        rows,
+        columns(),
+        GridQuery(
+            aggregations = [
+                GridAggregationSelection(GridColumnId("quantity"), GridAggregateId("sum"))
+            ],
+            totals = GridTotals(GridTotalPlacement.After, "合计")
         )
-    private val model =
-        DataGridState(
-            rows,
-            columns(),
-            GridQuery(
-                aggregations =
-                    [GridAggregationSelection(GridColumnId("quantity"), GridAggregateId("sum"))],
-                totals = GridTotals(GridTotalPlacement.After, "合计")
-            )
-        )
+    )
     private fun columns(): Array<GridColumn<OrderItem>> {
         val detail = this
         return [
@@ -49,43 +48,31 @@ internal class OrderDetail(val number: Long) {
                 { row -> row.quantity },
                 gridLongValues(),
                 TableColumnSize(GridTrack.Fixed(180.0)),
-                edit =
-                    Some(
-                        gridEdit<OrderItem, Long>(
-                            { value -> gridLongEditor(value) },
-                            {
-                                edit, completion ->
-                                val next =
-                                    TableRows(
-                                        Array<TableRecord<OrderItem>>(detail.rows.count) {
-                                            at ->
-                                            val key = detail.rows.keyAt(at)
-                                            TableRecord(
-                                                key,
-                                                if (edit.address.row.dataKey == Some(key))
-                                                    OrderItem(
-                                                        edit.row.product,
-                                                        edit.value,
-                                                        edit.row.owner
-                                                    )
-                                                else
-                                                    detail.rows.rowAt(at)
+                edit = Some(
+                    gridEdit<OrderItem, Long>(
+                        { value -> gridLongEditor(value) },
+                        { edit, completion ->
+                            val next = TableRows(
+                                Array<TableRecord<OrderItem>>(detail.rows.count) { at ->
+                                    val key = detail.rows.keyAt(at)
+                                    TableRecord(
+                                        key,
+                                        if (edit.address.row.dataKey == Some(key))
+                                            OrderItem(
+                                                edit.row.product,
+                                                edit.value,
+                                                edit.row.owner
                                             )
-                                        }
+                                        else
+                                            detail.rows.rowAt(at)
                                     )
-                                if (completion.accept(next))
-                                    detail.rows = next
-                            },
-                            validate =
-                                {
-                                    _,
-                                    value -> if (value > 0L)
-                                        None
-                                    else
-                                        Some("数量必须大于零")
                                 }
-                        )
-                    ),
+                            )
+                            if (completion.accept(next)) detail.rows = next
+                        },
+                        validate = { _, value -> if (value > 0L) None else Some("数量必须大于零") }
+                    )
+                ),
                 aggregations = [gridSumLongAggregation()]
             ),
             gridColumn<OrderItem, String>(

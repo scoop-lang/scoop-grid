@@ -6,53 +6,62 @@ import scoop.test.*
 import scoop.ui.ViewKey
 import scoop.ui.component.*
 
-private fun draftKind(id: GridColumnId): GridValueKind =
-    when (id.value) {
-        case "text" -> GridValueKind.Text
-        case "integer" -> GridValueKind.Integer
-        case "number" -> GridValueKind.Number
-        case "boolean" -> GridValueKind.BooleanValue
-        case "date" -> GridValueKind.Date
-        else -> throw IllegalArgumentException(Some("missing draft column"))
-    }
+private fun draftKind(id: GridColumnId): GridValueKind = when (id.value) {
+    case "text" -> GridValueKind.Text
+    case "integer" -> GridValueKind.Integer
+    case "number" -> GridValueKind.Number
+    case "boolean" -> GridValueKind.BooleanValue
+    case "date" -> GridValueKind.Date
+    else -> throw IllegalArgumentException(Some("missing draft column"))
+}
 
 @Test
 private class GridFilterDraftTest {
     @Test
     fun `nested filter drafts preserve typed queries until explicitly changed`() {
-        val filter =
-            GridFilter.And(
+        val filter = GridFilter
+            .And(
                 [
-                    GridFilter.Column(
-                        GridColumnId("text"),
-                        GridCondition.Text(GridTextMatch.Contains, "Ab", true)
-                    ),
-                    GridFilter.Or(
-                        [
-                            GridFilter.Column(
-                                GridColumnId("integer"),
-                                GridCondition.Between(
-                                    GridLiteral.Integer(9007199254740992L),
-                                    GridLiteral.Integer(9007199254740993L)
+                    GridFilter
+                        .Column(
+                            GridColumnId("text"),
+                            GridCondition.Text(GridTextMatch.Contains, "Ab", true)
+                        ),
+                    GridFilter
+                        .Or(
+                            [
+                                GridFilter
+                                    .Column(
+                                        GridColumnId("integer"),
+                                        GridCondition
+                                            .Between(
+                                                GridLiteral.Integer(9007199254740992L),
+                                                GridLiteral.Integer(9007199254740993L)
+                                            )
+                                    ),
+                                GridFilter
+                                    .Column(
+                                        GridColumnId("number"),
+                                        GridCondition
+                                            .Compare(GridComparison.Equal, GridLiteral.Integer(1L))
+                                    )
+                            ]
+                        ),
+                    GridFilter
+                        .Column(
+                            GridColumnId("boolean"),
+                            GridCondition
+                                .Compare(GridComparison.Equal, GridLiteral.BooleanValue(false))
+                        ),
+                    GridFilter
+                        .Column(
+                            GridColumnId("date"),
+                            GridCondition
+                                .Compare(
+                                    GridComparison.GreaterOrEqual,
+                                    GridLiteral.Date(LocalDate(2024, 2, 29))
                                 )
-                            ),
-                            GridFilter.Column(
-                                GridColumnId("number"),
-                                GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(1L))
-                            )
-                        ]
-                    ),
-                    GridFilter.Column(
-                        GridColumnId("boolean"),
-                        GridCondition.Compare(GridComparison.Equal, GridLiteral.BooleanValue(false))
-                    ),
-                    GridFilter.Column(
-                        GridColumnId("date"),
-                        GridCondition.Compare(
-                            GridComparison.GreaterOrEqual,
-                            GridLiteral.Date(LocalDate(2024, 2, 29))
                         )
-                    )
                 ]
             )
         val keys = GridFilterKeys()
@@ -63,19 +72,22 @@ private class GridFilterDraftTest {
         val nested = GridFilterGroupDraft(keys.take(), false, [])
         empty.root.append(GridFilterNode.Group(nested))
         assertFailsWith<IllegalArgumentException> { empty.filter({ id -> draftKind(id) }) }
-        nested.append(
-            GridFilterNode.Condition(
-                GridFilterConditionDraft(
-                    keys.take(),
-                    GridColumnId("boolean"),
-                    GridCondition.Missing(true)
-                )
+        nested
+            .append(
+                GridFilterNode
+                    .Condition(
+                        GridFilterConditionDraft(
+                            keys.take(),
+                            GridColumnId("boolean"),
+                            GridCondition.Missing(true)
+                        )
+                    )
             )
-        )
         assertEquals(
-            GridFilter.Or(
-                [GridFilter.Column(GridColumnId("boolean"), GridCondition.Missing(true))]
-            ),
+            GridFilter
+                .Or(
+                    [GridFilter.Column(GridColumnId("boolean"), GridCondition.Missing(true))]
+                ),
             empty.filter({ id -> draftKind(id) })
         )
         empty.root.remove(nested.key)
@@ -97,12 +109,11 @@ private class GridFilterDraftTest {
         assertEquals(GridLiteral.Date(LocalDate(2024, 2, 29)), value.value(GridValueKind.Date))
         value.text.replaceAll("")
         assertEquals(GridLiteral.Text(""), value.value(GridValueKind.Text))
-        val condition =
-            GridFilterConditionDraft(
-                ViewKey.Number(0L),
-                GridColumnId("integer"),
-                GridCondition.In([GridLiteral.Integer(3L)])
-            )
+        val condition = GridFilterConditionDraft(
+            ViewKey.Number(0L),
+            GridColumnId("integer"),
+            GridCondition.In([GridLiteral.Integer(3L)])
+        )
         condition.setColumn(GridColumnId("text"), GridLiteral.Text(""))
         assertEquals(
             GridCondition.Compare(GridComparison.Equal, GridLiteral.Text("")),
@@ -114,16 +125,12 @@ private class GridFilterDraftTest {
     @Test
     fun `searching candidates preserves selected keys and retires replaced candidate identities`() {
         val id = GridColumnId("text")
-        val model =
-            DataGridState(
-                TableRows(
-                    [
-                        TableRecord(ViewKey.Number(0L), "Alpha"),
-                        TableRecord(ViewKey.Number(1L), "Beta")
-                    ]
-                ),
-                [gridColumn<String, String>(id, "Text", { text -> text }, gridTextValues())]
-            )
+        val model = DataGridState(
+            TableRows(
+                [TableRecord(ViewKey.Number(0L), "Alpha"), TableRecord(ViewKey.Number(1L), "Beta")]
+            ),
+            [gridColumn<String, String>(id, "Text", { text -> text }, gridTextValues())]
+        )
         val set = GridFilterSetDraft([GridLiteral.Text("Alpha")])
         set.load(model.filterValues(id))
         val first = set.list!!

@@ -1,4 +1,4 @@
-package scoop.grid.tests.columns
+package scoop.tests.grid.columns
 
 import scoop.tests.window.nativeEditorKey
 import scoop.window.Window
@@ -7,19 +7,28 @@ import scoop.window.native.*
 internal fun columnKey(window: Window, code: Int, text: String): Int {
     @Unsafe
     {
-        return window.acquireNativeWindow().use {
-            lease -> @Unsafe
-            {
-                return@use when (lease.handle) {
-                    case AppKit(_, val view) -> text.withUtf8Bytes {
-                        bytes,
-                        length -> @Unsafe
-                        {
-                            return@withUtf8Bytes nativeEditorKey(view, code, bytes, length, 0)
-                        }
+        return window
+            .acquireNativeWindow()
+            .use { lease ->
+                @Unsafe
+                {
+                    return@use when (lease.handle) {
+                        case AppKit(_, val view) ->
+                            text
+                                .withUtf8Bytes { bytes, length ->
+                                    @Unsafe
+                                    {
+                                        return@withUtf8Bytes nativeEditorKey(
+                                            view,
+                                            code,
+                                            bytes,
+                                            length,
+                                            0
+                                        )
+                                    }
+                                }
                     }
                 }
             }
-        }
     }
 }

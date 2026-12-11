@@ -17,21 +17,22 @@ internal class GridColumnChoices<Row>(
     val enabled: Boolean,
     private val choose: (GridColumnId) -> Boolean,
     private val show: (GridColumnId, Boolean) -> Unit
-): ItemSource {
+) : ItemSource {
     private val positions = HashMap<GridColumnId, Long>()
     private val viewPositions = HashMap<ViewKey, Long>()
     private val filtered = HashSet<GridColumnId>()
     private val sorting = HashMap<GridColumnId, String>()
-    private val titles =
-        Array<String>(entries.size) { index -> input.state.column(entries[index].id).title }
+    private val titles = Array<String>(entries.size) { index ->
+        input.state.column(entries[index].id).title
+    }
     init {
-        for (index in 0L ..< entries.size) {
+        for (index in 0L..<entries.size) {
             positions.put(entries[index].id, index)
             viewPositions.put(entries[index].id.viewKey, index)
         }
         collectGridFilterColumns(input.state.query.filter, filtered)
         val sorts = input.state.query.sorting
-        for (index in 0L ..< sorts.size) {
+        for (index in 0L..<sorts.size) {
             sorting.put(sorts[index].column, input.labels.sort(index + 1L, sorts[index].direction))
         }
     }
@@ -48,8 +49,7 @@ internal class GridColumnChoices<Row>(
             case Some(val label) -> text = input.labels.decorate(text, label);
             case None -> {}
         }
-        if (id in filtered)
-            text = input.labels.decorate(text, input.labels.filtered)
+        if (id in filtered) text = input.labels.decorate(text, input.labels.filtered)
         return text
     }
     private fun visible(id: GridColumnId): Boolean {
@@ -71,12 +71,11 @@ internal class GridColumnChoices<Row>(
                 ) {
                     enabled = source.enabled
                     theme = source.input.theme
-                    semantics =
-                        gridColumnControl(
-                            entry.id,
-                            "visible",
-                            source.input.labels.visibleName(title)
-                        )
+                    semantics = gridColumnControl(
+                        entry.id,
+                        "visible",
+                        source.input.labels.visibleName(title)
+                    )
                 }
             )
             item(
@@ -88,66 +87,69 @@ internal class GridColumnChoices<Row>(
                     }
                 ) {
                     enabled = source.enabled
-                    variant =
-                        if (entry.id == source.selected)
-                            ButtonVariant.Secondary
-                        else
-                            ButtonVariant.Ghost
+                    variant = if (entry.id == source.selected)
+                        ButtonVariant.Secondary
+                    else
+                        ButtonVariant.Ghost
                     fonts = source.input.fonts
                     theme = source.input.theme
-                    semantics =
-                        gridColumnControl(entry.id, "choose", source.input.labels.chooseName(title))
+                    semantics = gridColumnControl(
+                        entry.id,
+                        "choose",
+                        source.input.labels.chooseName(title)
+                    )
                 }
             ) { grow = 1.0 }
             spacing = 6.0 * source.appearance.density
             alignment = CrossAlignment.Center
         }
     }
-    fun semantics(): ItemSemantics =
-        ItemSemantics(
-            this,
-            {
-                index ->
-                val entry = entries[index]
-                Some(
-                    SemanticItemProperties(
-                        name = Some(caption(entry.id)),
-                        automationId = Some(f"grid-columns-${entry.id.value}-item"),
-                        enabled = enabled,
-                        selected = Some(entry.id == selected),
-                        focusable = true
-                    )
+    fun semantics(): ItemSemantics = ItemSemantics(
+        this,
+        { index ->
+            val entry = entries[index]
+            Some(
+                SemanticItemProperties(
+                    name = Some(caption(entry.id)),
+                    automationId = Some(f"grid-columns-${entry.id.value}-item"),
+                    enabled = enabled,
+                    selected = Some(entry.id == selected),
+                    focusable = true
                 )
-            },
-            search = SemanticItemSearch(name = true, automationId = true),
-            selection = Some(SemanticCollectionSelection([SemanticItemKey.Text(selected.encoded)])),
-            setSelected =
-                Some {
-                    key,
-                    checked -> if (!enabled || !checked)
-                        SemanticActionResult.Rejected
-                    else
-                        when (key) {
-                            case Text(val id) -> if (chooseKey(ViewKey.Text(id)))
-                                SemanticActionResult.Completed
-                            else
-                                SemanticActionResult.Unavailable
-                            else -> SemanticActionResult.InvalidArgument
-                        }
+            )
+        },
+        search = SemanticItemSearch(name = true, automationId = true),
+        selection = Some(SemanticCollectionSelection([SemanticItemKey.Text(selected.encoded)])),
+        setSelected = Some { key, checked ->
+            if (!enabled || !checked)
+                SemanticActionResult.Rejected
+            else
+                when (key) {
+                    case Text(val id) ->
+                        if (chooseKey(ViewKey.Text(id)))
+                            SemanticActionResult.Completed
+                        else
+                            SemanticActionResult.Unavailable
+                    else -> SemanticActionResult.InvalidArgument
                 }
-        )
+        }
+    )
 }
 
 private fun collectGridFilterColumns(filter: GridFilter, result: HashSet<GridColumnId>) {
     when (filter) {
         case All -> {}
+
         case Column(val id, _) -> {
             result.add(id);
             Unit
         }
-        case And(val children) -> for (child in children)
-            collectGridFilterColumns(child, result)
-        case Or(val children) -> for (child in children)
-            collectGridFilterColumns(child, result)
+
+        case And(val children) ->
+            for (child in children)
+                collectGridFilterColumns(child, result)
+        case Or(val children) ->
+            for (child in children)
+                collectGridFilterColumns(child, result)
     }
 }

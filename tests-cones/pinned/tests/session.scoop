@@ -1,4 +1,4 @@
-package scoop.grid.tests.pinned
+package scoop.tests.grid.pinned
 
 import scoop.collections.*
 import scoop.graphics.*
@@ -21,9 +21,8 @@ private class GridPinnedWindowTest {
         val probe = PinProbe()
         try {
             context(probe.theme) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertEquals(1, probe.discarded)
@@ -38,8 +37,7 @@ private class GridPinnedWindowTest {
                     probe.scroll.offset.y
                 }"
             )
-            if (error is Exception)
-                error.printStackTrace()
+            if (error is Exception) error.printStackTrace()
             throw error
         } finally {
             probe.close()
@@ -47,16 +45,15 @@ private class GridPinnedWindowTest {
     }
 }
 
-internal class PinProbe: Closeable {
+internal class PinProbe : Closeable {
     val reads = PinReads()
     var rows = PinRows(reads)
     val theme = ThemeSource(shadcnTheme())
-    val model =
-        DataGridState(
-            rows,
-            pinColumns(this),
-            pinnedRows = GridPinnedRows([ViewKey.Number(7L)], [ViewKey.Number(90L)])
-        )
+    val model = DataGridState(
+        rows,
+        pinColumns(this),
+        pinnedRows = GridPinnedRows([ViewKey.Number(7L)], [ViewKey.Number(90L)])
+    )
     val handle = DataGridHandle()
     val outside = FocusHandle()
     val scroll = ScrollState()
@@ -98,37 +95,29 @@ internal class PinProbe: Closeable {
     var finished = false
     private val held = ArrayList<NativeNode>()
     init {
-        model.setColumnStates(
-            Array<GridColumnState>(30L) {
-                column -> GridColumnState(
-                    GridColumnId(f"c${column}"),
-                    width =
-                        if (column == 0L)
+        model
+            .setColumnStates(
+                Array<GridColumnState>(30L) { column ->
+                    GridColumnState(
+                        GridColumnId(f"c${column}"),
+                        width = if (column == 0L)
                             Some(80.0)
-                        else
-                            if (column == 29L)
-                                Some(60.0)
-                            else
-                                None,
-                    pin =
-                        if (column == 0L)
+                        else if (column == 29L) Some(60.0) else None,
+                        pin = if (column == 0L)
                             GridPin.Start
-                        else
-                            if (column == 29L)
-                                GridPin.End
-                            else
-                                GridPin.None
-                )
-            }
-        )
+                        else if (column == 29L) GridPin.End else GridPin.None
+                    )
+                }
+            )
     }
     fun pin(top: Array<Long>, bottom: Array<Long>) {
-        model.setPinnedRows(
-            GridPinnedRows(
-                Array<ViewKey>(top.size) { at -> ViewKey.Number(top[at]) },
-                Array<ViewKey>(bottom.size) { at -> ViewKey.Number(bottom[at]) }
+        model
+            .setPinnedRows(
+                GridPinnedRows(
+                    Array<ViewKey>(top.size) { at -> ViewKey.Number(top[at]) },
+                    Array<ViewKey>(bottom.size) { at -> ViewKey.Number(bottom[at]) }
+                )
             )
-        )
     }
     fun replace(count: Long, removed: Long? = None) {
         rows = PinRows(reads, count, removed)
@@ -149,11 +138,12 @@ internal class PinProbe: Closeable {
         when (event) {
             case Resumed -> {
                 active = Some(application)
-                application.setControlFlow(
-                    ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
-                )
-                val native =
-                    application.createWindow(
+                application
+                    .setControlFlow(
+                        ControlFlow.WaitUntil(MonotonicTimeSource.now() + Duration.seconds(30L))
+                    )
+                val native = application
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid fixed rows";
                             size = LogicalSize(800.0, 440.0)
@@ -163,38 +153,40 @@ internal class PinProbe: Closeable {
                 ui = host.attach(native, { scope -> PinScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> {
-                                    root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
-                                    view = Some(ViewProbe(pointer))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) -> {
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                        view = Some(ViewProbe(pointer))
+                                    }
                                 }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(
-                            application.proxy(),
-                            { tag -> inspect(tag) },
-                            { tag, result -> completed(tag, result) }
-                        )
+                calls = Some(
+                    NativeCalls(
+                        application.proxy(),
+                        { tag -> inspect(tag) },
+                        { tag, result -> completed(tag, result) }
                     )
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
-            case NewEvents(StartCause.Deadline) -> fail(
-                Some(f"fixed rows timeout at ${phase}, focused=${window?.isFocused ?: false}")
-            )
+            case NewEvents(StartCause.Deadline) ->
+                fail(
+                    Some(f"fixed rows timeout at ${phase}, focused=${window?.isFocused ?: false}")
+                )
             else -> {}
         }
     }
     fun accepted() {
-        if (finished || waiting || !(window?.isFocused ?: false))
-            return
+        if (finished || waiting || !(window?.isFocused ?: false)) return
         waiting = true
         retry = false
         when (phase) {
@@ -215,10 +207,7 @@ internal class PinProbe: Closeable {
             assertTrue(revealed, Some("fixed regions obscure the revealed body cell"))
         }
         assertEquals(
-            if (phase == 29)
-                0
-            else
-                1,
+            if (phase == 29) 0 else 1,
             result,
             Some(f"fixed native action ${phase}")
         )
@@ -228,8 +217,7 @@ internal class PinProbe: Closeable {
         }
         phase += 1
         advance()
-        if (!finished && !waiting)
-            frame!!.requestFrame()
+        if (!finished && !waiting) frame!!.requestFrame()
     }
     fun focus(row: Long, column: Long) {
         assertTrue(handle.focusCell(pinAddress(row, column)))
@@ -254,12 +242,12 @@ internal class PinProbe: Closeable {
         held.add(node);
         return node
     }
-    fun cell(key: Long, column: Long): NativeNode =
-        keep(table!!.cell(model.result.rows.indexOfKey(ViewKey.Number(key))!!, column)!!)
+    fun cell(key: Long, column: Long): NativeNode = keep(
+        table!!.cell(model.result.rows.indexOfKey(ViewKey.Number(key))!!, column)!!
+    )
     fun findTable(node: NativeNode): NativeNode? {
-        if (node.text(2, Some("AXTable")))
-            return Some(node)
-        for (index in 0L ..< node.count)
+        if (node.text(2, Some("AXTable"))) return Some(node)
+        for (index in 0L..<node.count)
             when (val found = findTable(keep(node.child(index)))) {
                 case Some(_) -> return found;
                 case None -> {}

@@ -7,14 +7,14 @@ internal fun <Row> gridTreeCell(input: GridDataCellProps<Row>, content: View): V
     val hierarchy = input.hierarchy ?: return content
     val title = input.row.text(input.column) ?: ""
     val key = input.key.dataKey ?: return content
-    val identity =
-        when (key) {
-            case Number(val value) -> f"n${value}"
-            case Text(val value) -> f"s${value}"
-            case Position -> throw IllegalArgumentException(
+    val identity = when (key) {
+        case Number(val value) -> f"n${value}"
+        case Text(val value) -> f"s${value}"
+        case Position ->
+            throw IllegalArgumentException(
                 Some("tree rows require an explicit key")
             )
-        }
+    }
     return gridHierarchyCell(
         input,
         hierarchy.level,

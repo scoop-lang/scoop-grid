@@ -61,17 +61,16 @@ internal fun <Row> gridComposeResult(
         )
     val omitted = ArrayList<Long>()
     for (fixed in [top, bottom])
-        for (index in 0L ..< fixed.count)
+        for (index in 0L..<fixed.count)
             when (logical.indexOfKey(fixed.rowKeyAt(index))) {
                 case Some(val at) -> omitted.add(at)
                 case None -> {}
             }
     omitted.sortWith(comparatorOf<Long> { a, b -> a.compareTo(b) })
-    val body =
-        if (omitted.size == 0L)
-            logical
-        else
-            GridUnpinnedLogicalRows(logical, omitted.toArray())
+    val body = if (omitted.size == 0L)
+        logical
+    else
+        GridUnpinnedLogicalRows(logical, omitted.toArray())
     val rows = GridCombinedRows(top, gridTotalRows(body, aggregates, totals), bottom)
     return GridResult(
         rows,
@@ -90,7 +89,7 @@ internal fun <Row> gridComposeResult(
 private class GridPickedLogicalRows<Row>(
     private val source: GridRowSource<Row>,
     keys: Array<ViewKey>
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val indices = ArrayList<Long>()
     private val positions = HashMap<ViewKey, Long>()
     init {
@@ -100,6 +99,7 @@ private class GridPickedLogicalRows<Row>(
                     positions.put(source.keyAt(at), indices.size)
                     indices.add(at)
                 }
+
                 case None -> {}
             }
     }
@@ -108,18 +108,17 @@ private class GridPickedLogicalRows<Row>(
     public override fun rowAt(index: Long): GridRow<Row> = source.rowAt(indices[index])
     public override fun infoAt(index: Long): GridRowInfo = source.infoAt(indices[index])
     public override fun indexOfKey(key: ViewKey): Long? = positions[key]
-    public override fun hierarchyAt(index: Long): GridRowHierarchy? =
-        source.hierarchyAt(indices[index])
+    public override fun hierarchyAt(index: Long): GridRowHierarchy? = source
+        .hierarchyAt(indices[index])
 }
 
 private class GridUnpinnedLogicalRows<Row>(
     private val source: GridRowSource<Row>,
     omitted: Array<Long>
-): GridRowSource<Row> {
+) : GridRowSource<Row> {
     private val rows = GridUnpinnedRows(source, omitted)
     public override fun unavailable(start: Long, count: Long): Array<GridExternalRange> {
-        if (count == 0L)
-            return []
+        if (count == 0L) return []
         val first = rows.sourceIndex(start)
         return source.unavailable(first, rows.sourceIndex(start + count - 1L) - first + 1L)
     }
@@ -128,14 +127,14 @@ private class GridUnpinnedLogicalRows<Row>(
     public override fun rowAt(index: Long): GridRow<Row> = rows.rowAt(index)
     public override fun indexOfKey(key: ViewKey): Long? = rows.indexOfKey(key)
     public override fun infoAt(index: Long): GridRowInfo = source.infoAt(rows.sourceIndex(index))
-    public override fun hierarchyAt(index: Long): GridRowHierarchy? =
-        source.hierarchyAt(rows.sourceIndex(index))
+    public override fun hierarchyAt(index: Long): GridRowHierarchy? = source
+        .hierarchyAt(rows.sourceIndex(index))
 }
 
 internal class GridPickedRows<Row>(
     private val source: TableSource<Row>,
     keys: Array<ViewKey>
-): TableSource<Row> {
+) : TableSource<Row> {
     private val indices = ArrayList<Long>()
     private val positions = HashMap<ViewKey, Long>()
     init {
@@ -145,6 +144,7 @@ internal class GridPickedRows<Row>(
                     positions.put(key, indices.size)
                     indices.add(at)
                 }
+
                 case None -> {}
             }
     }
@@ -157,7 +157,7 @@ internal class GridPickedRows<Row>(
 private class GridUnpinnedRows<Row>(
     private val source: TableSource<Row>,
     private val omitted: Array<Long>
-): TableSource<Row> {
+) : TableSource<Row> {
     public override val count: Long get() = source.count - omitted.size
     fun sourceIndex(index: Long): Long {
         gridRequire(index >= 0L && index < count, "grid row index is out of range")
@@ -165,10 +165,7 @@ private class GridUnpinnedRows<Row>(
         var right = omitted.size
         while (left < right) {
             val middle = left + (right - left) / 2L
-            if (omitted[middle] - middle <= index)
-                left = middle + 1L
-            else
-                right = middle
+            if (omitted[middle] - middle <= index) left = middle + 1L else right = middle
         }
         return index + left
     }
@@ -180,14 +177,8 @@ private class GridUnpinnedRows<Row>(
         var right = omitted.size
         while (left < right) {
             val middle = left + (right - left) / 2L
-            if (omitted[middle] < at)
-                left = middle + 1L
-            else
-                right = middle
+            if (omitted[middle] < at) left = middle + 1L else right = middle
         }
-        return if (left < omitted.size && omitted[left] == at)
-            None
-        else
-            Some(at - left)
+        return if (left < omitted.size && omitted[left] == at) None else Some(at - left)
     }
 }

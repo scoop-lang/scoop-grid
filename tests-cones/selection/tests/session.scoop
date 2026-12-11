@@ -1,4 +1,4 @@
-package scoop.grid.tests.selection
+package scoop.tests.grid.selection
 
 import scoop.collections.HashSet
 import scoop.graphics.*
@@ -22,9 +22,8 @@ private class GridSelectionWindowTest {
         val probe = SelectionProbe()
         try {
             context(ThemeSource(shadcnTheme())) {
-                UiHost { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                UiHost { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -43,30 +42,27 @@ private fun reportSelectionFailure(error: Throwable) {
     if (error is ResourceUseException) {
         reportSelectionFailure(error.primaryFailure)
         reportSelectionFailure(error.cleanupFailure)
-    } else
-        if (error is AssertionFailure) {
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        } else
-            if (error is Exception) {
-                error.printStackTrace()
-            }
+    } else if (error is AssertionFailure) {
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    } else if (error is Exception) {
+        error.printStackTrace()
+    }
 }
 
-internal class SelectionProbe: Closeable {
+internal class SelectionProbe : Closeable {
     var reads = 0L
     var built = 0L
     val live = HashSet<GridCellAddress>()
     var queries = 0
-    val selected =
-        state(
-            DataGridState(
-                SelectionRows(this),
-                selectionColumns(this),
-                rowSelection = GridRowSelectionMode.Multiple
-            )
+    val selected = state(
+        DataGridState(
+            SelectionRows(this),
+            selectionColumns(this),
+            rowSelection = GridRowSelectionMode.Multiple
         )
+    )
     val model: DataGridState<Long> get() = selected.value
     var previous: DataGridState<Long>? = None
     var records = selectionRows()
@@ -104,8 +100,8 @@ internal class SelectionProbe: Closeable {
     var pointer = Point(0.0, 0.0)
     private val held = ArrayList<NativeNode>()
     private val timeout = MonotonicTimeSource.now() + Duration.seconds(30L)
-    val diagnostic: String get() =
-        f"selection phase=${phase}, waiting=${waiting}, retry=${retry}, selected=${
+    val diagnostic: String
+        get() = f"selection phase=${phase}, waiting=${waiting}, retry=${retry}, selected=${
             model.selectedRowKeys.size
         }, reads=${reads}, built=${built}, focused=${handle.focusedCell != None}"
     init {
@@ -126,28 +122,27 @@ internal class SelectionProbe: Closeable {
         submissions += 1
         pending = Some(completion)
         val before = records
-        pendingRows =
-            Some(
-                TableRows(
-                    Array<TableRecord<Long>>(before.count) {
-                        index -> TableRecord(
-                            before.keyAt(index),
-                            if (before.keyAt(index) == change.address.row.dataKey!!)
-                                change.value
-                            else
-                                before.rowAt(index)
-                        )
-                    }
-                )
+        pendingRows = Some(
+            TableRows(
+                Array<TableRecord<Long>>(before.count) { index ->
+                    TableRecord(
+                        before.keyAt(index),
+                        if (before.keyAt(index) == change.address.row.dataKey!!)
+                            change.value
+                        else
+                            before.rowAt(index)
+                    )
+                }
             )
+        )
     }
     fun event(host: UiHost, active: ActiveApplication, event: ApplicationEvent) {
         when (event) {
             case Resumed -> {
                 application = Some(active)
                 active.setControlFlow(ControlFlow.WaitUntil(timeout))
-                val native =
-                    active.createWindow(
+                val native = active
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid row selection"
                             size = LogicalSize(640.0, 360.0)
@@ -157,27 +152,28 @@ internal class SelectionProbe: Closeable {
                 ui = host.attach(native, { scope -> SelectionScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> {
-                                    view = Some(pointer)
-                                    root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) -> {
+                                        view = Some(pointer)
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                    }
                                 }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(active.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(active.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(true)) -> frame?.requestFrame()
             case NewEvents(StartCause.Deadline) -> fail(Some(diagnostic))
             else -> {}
@@ -196,8 +192,9 @@ internal class SelectionProbe: Closeable {
             }
         }
     }
-    fun control(index: Long): NativeNode =
-        keep(findControl(index) ?: fail(Some(f"missing checkbox ${index} at ${phase}")))
+    fun control(index: Long): NativeNode = keep(
+        findControl(index) ?: fail(Some(f"missing checkbox ${index} at ${phase}"))
+    )
     fun at(index: Long): NativeNode {
         @Unsafe
         {
@@ -222,11 +219,10 @@ internal class SelectionProbe: Closeable {
     fun prepareClick(index: Long) {
         @Unsafe
         {
-            pointer =
-                Point(
-                    nativeSelectionCoordinate(view!!, index, true),
-                    nativeSelectionCoordinate(view!!, index, false)
-                )
+            pointer = Point(
+                nativeSelectionCoordinate(view!!, index, true),
+                nativeSelectionCoordinate(view!!, index, false)
+            )
         }
         assertTrue(
             pointer.x.isFinite() && pointer.y.isFinite(),

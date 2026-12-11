@@ -13,7 +13,7 @@ internal class GridFilterChoiceList(
 ) {
     private val positions = HashMap<Long, Long>()
     init {
-        for (index in 0L ..< indices.size)
+        for (index in 0L..<indices.size)
             positions.put(indices[index], index)
     }
     fun indexOf(candidate: Long): Long? = positions[candidate]
@@ -30,13 +30,9 @@ internal class GridFilterSetDraft(private val initial: Array<GridLiteral>) {
 
     fun setSelected(key: GridLiteral, checked: Boolean) {
         selection.checkMutation()
-        if ((key in selected) == checked)
-            return
+        if ((key in selected) == checked) return
         val next = gridFilterSetCopy(selected)
-        if (checked)
-            next.add(key)
-        else
-            next.remove(key)
+        if (checked) next.add(key) else next.remove(key)
         selection.value = next
     }
     fun selectShown() {
@@ -51,8 +47,7 @@ internal class GridFilterSetDraft(private val initial: Array<GridLiteral>) {
         selection.value = LinkedHashSet<GridLiteral>()
     }
     fun selectedValues(): Array<GridLiteral> {
-        if (selected === initialSelection)
-            return initial
+        if (selected === initialSelection) return initial
         val result = ArrayList<GridLiteral>()
         for (key in selected)
             result.add(key)
@@ -60,22 +55,17 @@ internal class GridFilterSetDraft(private val initial: Array<GridLiteral>) {
     }
     fun load(values: GridFilterValues, labels: GridFilterLabels = GridFilterLabels()) {
         val previous = list
-        val key =
-            when (previous) {
-                case Some(val current) -> if (current.snapshot === values)
-                    current.key
-                else
-                    newKey()
-                case None -> newKey()
-            }
+        val key = when (previous) {
+            case Some(val current) -> if (current.snapshot === values) current.key else newKey()
+            case None -> newKey()
+        }
         shown.value = Some(matching(values, key, labels))
     }
     fun applySearch(labels: GridFilterLabels = GridFilterLabels()) {
-        if (search.isComposing)
-            return
+        if (search.isComposing) return
         when (list) {
-            case Some(val current) -> shown.value =
-                Some(matching(current.snapshot, current.key, labels))
+            case Some(val current) ->
+                shown.value = Some(matching(current.snapshot, current.key, labels))
             case None -> {}
         }
     }
@@ -96,9 +86,10 @@ internal class GridFilterSetDraft(private val initial: Array<GridLiteral>) {
     ): GridFilterChoiceList {
         val needle = search.committedText.lowercaseAscii()
         val indices = ArrayList<Long>()
-        for (index in 0L ..< snapshot.values.size)
-            if (
-                gridFilterValueLabel(snapshot.values[index], labels).lowercaseAscii().contains(
+        for (index in 0L..<snapshot.values.size)
+            if (gridFilterValueLabel(snapshot.values[index], labels)
+                .lowercaseAscii()
+                .contains(
                     needle
                 )
             )
@@ -117,9 +108,6 @@ private fun gridFilterSetCopy(values: Iterable<GridLiteral>): LinkedHashSet<Grid
 internal fun gridFilterValueLabel(value: GridFilterValue, labels: GridFilterLabels): String =
     when (value.key) {
         case Empty -> labels.missingValue
-        case Text(val text) -> if (text == "")
-            labels.emptyText
-        else
-            value.label
+        case Text(val text) -> if (text == "") labels.emptyText else value.label
         else -> value.label
     }

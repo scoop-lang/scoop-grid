@@ -11,12 +11,11 @@ private class FilterValueCalls {
     var builds = 0L
 }
 
-private fun <T> valueRows(values: Array<T>): TableRows<T> =
-    TableRows(
-        Array<TableRecord<T>>(values.size) {
-            index -> TableRecord(ViewKey.Number(index), values[index])
-        }
-    )
+private fun <T> valueRows(values: Array<T>): TableRows<T> = TableRows(
+    Array<TableRecord<T>>(values.size) { index ->
+        TableRecord(ViewKey.Number(index), values[index])
+    }
+)
 
 @Test
 private class GridFilterValuesTest {
@@ -25,30 +24,30 @@ private class GridFilterValuesTest {
         val calls = FilterValueCalls()
         val id = GridColumnId("number")
         val base = gridLongValues()
-        val values =
-            GridValues(base.kind, { _ -> "same label" }, base.compare, base.literal, base.encode)
-        val column =
-            gridColumn<Long, Long>(
-                id,
-                "Number",
-                {
-                    value ->
-                    calls.reads += 1L;
-                    value
-                },
-                values,
-                cell =
-                    Some {
-                        _ ->
-                        calls.builds += 1L;
-                        empty()
-                    }
-            )
-        val model =
-            DataGridState(
-                valueRows([9007199254740993L, 9007199254740992L, 9007199254740993L]),
-                [column]
-            )
+        val values = GridValues(
+            base.kind,
+            { _ -> "same label" },
+            base.compare,
+            base.literal,
+            base.encode
+        )
+        val column = gridColumn<Long, Long>(
+            id,
+            "Number",
+            { value ->
+                calls.reads += 1L;
+                value
+            },
+            values,
+            cell = Some { _ ->
+                calls.builds += 1L;
+                empty()
+            }
+        )
+        val model = DataGridState(
+            valueRows([9007199254740993L, 9007199254740992L, 9007199254740993L]),
+            [column]
+        )
         assertEquals(0L, calls.reads)
         assertEquals(Some(GridValueKind.Integer), column.valueKind)
         val candidates = model.filterValues(id)
@@ -61,13 +60,14 @@ private class GridFilterValuesTest {
         assertEquals("same label", candidates.values[1L].label)
         assertTrue(model.filterValues(id) === candidates)
         assertEquals(3L, calls.reads)
-        model.setQuery(
-            GridQuery(
-                [GridSort(id)],
-                GridFilter.Column(id, GridCondition.In([candidates.values[1L].key])),
-                pagination = GridPagination.Page(0L, 1L)
+        model
+            .setQuery(
+                GridQuery(
+                    [GridSort(id)],
+                    GridFilter.Column(id, GridCondition.In([candidates.values[1L].key])),
+                    pagination = GridPagination.Page(0L, 1L)
+                )
             )
-        )
         assertEquals(1L, model.result.rows.count)
         assertEquals(9007199254740992L, testGridData(model.result.rows.rowAt(0L)))
         val afterQuery = calls.reads
@@ -88,29 +88,30 @@ private class GridFilterValuesTest {
     @Test
     fun `set candidates distinguish missing empty text and equal numeric zero`() {
         val id = GridColumnId("text")
-        val model =
-            DataGridState(
-                valueRows<String?>([None, Some(""), Some("same"), Some("")]),
-                [
-                    gridColumn<String?, String?>(
-                        id,
-                        "Text",
-                        { value -> value },
-                        nullableGridValues(gridTextValues())
-                    )
-                ]
-            )
+        val model = DataGridState(
+            valueRows<String?>([None, Some(""), Some("same"), Some("")]),
+            [
+                gridColumn<String?, String?>(
+                    id,
+                    "Text",
+                    { value -> value },
+                    nullableGridValues(gridTextValues())
+                )
+            ]
+        )
         val candidates = model.filterValues(id)
         assertEquals(3L, candidates.values.size)
         assertEquals(GridLiteral.Empty, candidates.values[0L].key)
         assertEquals(GridLiteral.Text(""), candidates.values[1L].key)
-        model.setQuery(
-            GridQuery(filter = GridFilter.Column(id, GridCondition.In([GridLiteral.Empty])))
-        )
+        model
+            .setQuery(
+                GridQuery(filter = GridFilter.Column(id, GridCondition.In([GridLiteral.Empty])))
+            )
         assertEquals(1L, model.result.rows.count)
-        model.setQuery(
-            GridQuery(filter = GridFilter.Column(id, GridCondition.In([GridLiteral.Text("")])))
-        )
+        model
+            .setQuery(
+                GridQuery(filter = GridFilter.Column(id, GridCondition.In([GridLiteral.Text("")])))
+            )
         assertEquals(2L, model.result.rows.count)
         model.setQuery(GridQuery(filter = GridFilter.Column(id, GridCondition.In([]))))
         assertEquals(0L, model.result.rows.count)
@@ -146,33 +147,30 @@ private class GridFilterValuesTest {
     fun `candidate failures never publish partial lists and action columns reject loading`() {
         val calls = FilterValueCalls()
         val id = GridColumnId("number")
-        val model =
-            DataGridState(
-                valueRows([1.0, Double.NaN, 2.0]),
-                [
-                    gridColumn<Double, Double>(
-                        id,
-                        "Number",
-                        {
-                            value ->
-                            calls.reads += 1L;
-                            value
-                        },
-                        gridDoubleValues()
-                    )
-                ]
-            )
+        val model = DataGridState(
+            valueRows([1.0, Double.NaN, 2.0]),
+            [
+                gridColumn<Double, Double>(
+                    id,
+                    "Number",
+                    { value ->
+                        calls.reads += 1L;
+                        value
+                    },
+                    gridDoubleValues()
+                )
+            ]
+        )
         assertFailsWith<IllegalArgumentException> { model.filterValues(id) }
         assertEquals(2L, calls.reads)
         assertFailsWith<IllegalArgumentException> { model.filterValues(id) }
         assertEquals(4L, calls.reads)
         model.replaceData(valueRows([1.0, 2.0]))
         assertEquals(2L, model.filterValues(id).values.size)
-        val actions =
-            DataGridState(
-                valueRows([1L]),
-                [gridActionColumn<Long>(id, "Actions", { _ -> empty() })]
-            )
+        val actions = DataGridState(
+            valueRows([1L]),
+            [gridActionColumn<Long>(id, "Actions", { _ -> empty() })]
+        )
         assertEquals(None, actions.column(id).valueKind)
         assertFailsWith<IllegalArgumentException> { actions.filterValues(id) }
     }

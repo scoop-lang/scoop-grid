@@ -12,22 +12,20 @@ public class GridStatusLabels public constructor(
     public val rows: (Long) -> String = { count -> f"结果 ${count} 条" },
     public val selected: (Long) -> String = { count -> f"已选 ${count} 条" },
     public val calculate: String = "统计选区",
-    public val summary: (GridRangeStatistics) -> String =
-        {
-            value -> f"数值 ${value.count} 个  合计 ${value.sum}  最小 ${
-                value.minimum?.toString() ?: "—"
-            }  最大 ${value.maximum?.toString() ?: "—"}  平均 ${value.average?.toString() ?: "—"}"
-        },
+    public val summary: (GridRangeStatistics) -> String = { value ->
+        f"数值 ${value.count} 个  合计 ${value.sum}  最小 ${value.minimum?.toString() ?: "—"}  最大 ${
+            value.maximum?.toString() ?: "—"
+        }  平均 ${value.average?.toString() ?: "—"}"
+    },
     public val unavailable: String = "无法统计当前选区",
     public val changed: String = "统计期间选区已更新，请重新计算",
     public val error: (String) -> String = { message -> message },
-    public val loaded: (GridExternalAvailability) -> String =
-        {
-            value -> when (value.recordTotal) {
-                case Some(val total) -> f"已加载 ${value.loadedRows} 条 / 共 ${total} 条"
-                case None -> f"已加载 ${value.loadedRows} 条 / 总数未知"
-            }
+    public val loaded: (GridExternalAvailability) -> String = { value ->
+        when (value.recordTotal) {
+            case Some(val total) -> f"已加载 ${value.loadedRows} 条 / 共 ${total} 条"
+            case None -> f"已加载 ${value.loadedRows} 条 / 总数未知"
         }
+    }
 )
 
 public class GridStatusBarProps<Row> public constructor(
@@ -46,22 +44,21 @@ private class GridStatisticsInput<Row>(val model: DataGridState<Row>) {
     val definitions = model.columns
     val columns = model.columnState
     val range = model.cellRange
-    fun current(value: DataGridState<Row>): Boolean =
-        model ===
-            value &&
-            rows ===
-            value.result.rows &&
-            definitions ===
-            value.columns &&
-            range ==
-            value.cellRange &&
-            gridSameCellColumns(columns, value.columnState)
+    fun current(value: DataGridState<Row>): Boolean = model ===
+        value &&
+        rows ===
+        value.result.rows &&
+        definitions ===
+        value.columns &&
+        range ==
+        value.cellRange &&
+        gridSameCellColumns(columns, value.columnState)
 }
 
 public class GridStatusBar<Row> public constructor(
     private val props: Props<GridStatusBarProps<Row>>,
     scope: ComponentScope
-): Component(scope) {
+) : Component(scope) {
     private var captured: GridStatisticsInput<Row>? = None
     private var statistics: GridRangeStatistics? = None
     private var error: String? = None
@@ -69,25 +66,22 @@ public class GridStatusBar<Row> public constructor(
 
     private fun calculate() {
         val input = props.value
-        if (
-            !scope.isMounted ||
-                !input.enabled ||
-                !input.showStatistics ||
-                input.state.cellRange ==
-                None
+        if (!scope.isMounted ||
+            !input.enabled ||
+            !input.showStatistics ||
+            input.state.cellRange ==
+            None
         )
             return
         val snapshot = GridStatisticsInput(input.state)
         var message: String? = None
-        val result =
-            try {
-                input.state.rangeStatistics()
-            } catch (failure: Exception) {
-                message = Some(failure.message ?: input.labels.unavailable)
-                None
-            }
-        if (!scope.isMounted)
-            return
+        val result = try {
+            input.state.rangeStatistics()
+        } catch (failure: Exception) {
+            message = Some(failure.message ?: input.labels.unavailable)
+            None
+        }
+        if (!scope.isMounted) return
         if (!snapshot.current(props.value.state)) {
             captured = Some(GridStatisticsInput(props.value.state))
             statistics = None
@@ -104,16 +98,8 @@ public class GridStatusBar<Row> public constructor(
         val input = props.value
         val bar = this
         val current = captured?.current(input.state) ?: false
-        val message =
-            if (current && input.showStatistics)
-                error
-            else
-                None
-        val value =
-            if (current && input.showStatistics)
-                statistics
-            else
-                None
+        val message = if (current && input.showStatistics) error else None
+        val value = if (current && input.showStatistics) statistics else None
         val range = input.state.cellRange
         val labels = input.labels
         return column {
@@ -137,8 +123,9 @@ public class GridStatusBar<Row> public constructor(
                         statusLabel(labels.selected(input.state.selectedRowKeys.size)) {
                             fonts = input.fonts;
                             theme = input.theme
-                            semantics =
-                                ComponentSemantics(automationId = Some("grid-status-selected"))
+                            semantics = ComponentSemantics(
+                                automationId = Some("grid-status-selected")
+                            )
                         }
                     )
                     if (input.showStatistics)
@@ -148,8 +135,9 @@ public class GridStatusBar<Row> public constructor(
                                 fonts = input.fonts;
                                 theme = input.theme;
                                 focus = input.focus
-                                semantics =
-                                    ComponentSemantics(automationId = Some("grid-status-calculate"))
+                                semantics = ComponentSemantics(
+                                    automationId = Some("grid-status-calculate")
+                                )
                             }
                         )
                     when (input.content) {
@@ -159,24 +147,30 @@ public class GridStatusBar<Row> public constructor(
                 }
             )
             when (message) {
-                case Some(val text) -> add(
-                    statusLabel(labels.error(text)) {
-                        fonts = input.fonts;
-                        theme = input.theme
-                        semantics = ComponentSemantics(automationId = Some("grid-status-values"))
-                    }
-                )
-                case None -> when (value) {
-                    case Some(val statistics) -> add(
-                        statusLabel(labels.summary(statistics)) {
+                case Some(val text) ->
+                    add(
+                        statusLabel(labels.error(text)) {
                             fonts = input.fonts;
                             theme = input.theme
-                            semantics =
-                                ComponentSemantics(automationId = Some("grid-status-values"))
+                            semantics = ComponentSemantics(
+                                automationId = Some("grid-status-values")
+                            )
                         }
                     )
-                    case None -> {}
-                }
+                case None ->
+                    when (value) {
+                        case Some(val statistics) ->
+                            add(
+                                statusLabel(labels.summary(statistics)) {
+                                    fonts = input.fonts;
+                                    theme = input.theme
+                                    semantics = ComponentSemantics(
+                                        automationId = Some("grid-status-values")
+                                    )
+                                }
+                            )
+                        case None -> {}
+                    }
             }
         }
     }

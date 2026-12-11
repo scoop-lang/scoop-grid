@@ -1,4 +1,4 @@
-package scoop.grid.tests.pinned
+package scoop.tests.grid.pinned
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -8,7 +8,7 @@ import scoop.ui.*
 import scoop.ui.component.button
 import scoop.window.LogicalSize
 
-internal class PinScene(private val probe: PinProbe, scope: ComponentScope): Component(scope) {
+internal class PinScene(private val probe: PinProbe, scope: ComponentScope) : Component(scope) {
     public override fun render(): View {
         val probe = this.probe
         return direction(
@@ -36,7 +36,7 @@ internal class PinScene(private val probe: PinProbe, scope: ComponentScope): Com
     }
 }
 
-private class PinLayout(private val probe: PinProbe, scope: ComponentScope): Element<Unit>(scope) {
+private class PinLayout(private val probe: PinProbe, scope: ComponentScope) : Element<Unit>(scope) {
     init {
         probe.frame = Some(scope)
     }
@@ -56,16 +56,18 @@ private class PinLayout(private val probe: PinProbe, scope: ComponentScope): Ele
             probe.discardNext = false
             probe.window!!.requestSize(LogicalSize(800.0, 442.0))
         }
-        context.onFrameComplete {
-            frame -> when (frame.submission) {
-                case Accepted -> probe.accepted()
-                case Discarded -> {
-                    assertTrue(discard)
-                    assertEquals(probe.beforeDiscard, probe.scroll.offset)
-                    probe.discarded += 1
-                    probe.frame!!.requestFrame()
+        context
+            .onFrameComplete { frame ->
+                when (frame.submission) {
+                    case Accepted -> probe.accepted()
+
+                    case Discarded -> {
+                        assertTrue(discard)
+                        assertEquals(probe.beforeDiscard, probe.scroll.offset)
+                        probe.discarded += 1
+                        probe.frame!!.requestFrame()
+                    }
                 }
             }
-        }
     }
 }

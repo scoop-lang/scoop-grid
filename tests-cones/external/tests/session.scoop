@@ -1,4 +1,4 @@
-package scoop.grid.tests.external
+package scoop.tests.grid.external
 
 import scoop.graphics.*
 import scoop.grid.*
@@ -21,16 +21,13 @@ private class GridExternalWindowTest {
         try {
             context(ThemeSource(shadcnTheme())) {
                 UiHost(
-                    onRootError =
-                        {
-                            _, error ->
-                            println(probe.diagnostic);
-                            remoteFailure(error);
-                            throw error
-                        }
-                ) { host, active, event -> probe.event(host, active, event) }.use {
-                    host -> Application().run(host)
-                }
+                    onRootError = { _, error ->
+                        println(probe.diagnostic);
+                        remoteFailure(error);
+                        throw error
+                    }
+                ) { host, active, event -> probe.event(host, active, event) }
+                    .use { host -> Application().run(host) }
             }
             assertTrue(probe.finished)
             assertFalse(probe.handle.isAttached)
@@ -50,18 +47,14 @@ private fun remoteFailure(error: Throwable) {
     if (error is ResourceUseException) {
         remoteFailure(error.primaryFailure);
         remoteFailure(error.cleanupFailure)
-    }
-    else
-        if (error is AssertionFailure)
-            println(
-                f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
-            )
-        else
-            if (error is Exception)
-                error.printStackTrace()
+    } else if (error is AssertionFailure)
+        println(
+            f"${error.location.file}:${error.location.line}: ${error.message ?: "assertion"}"
+        )
+    else if (error is Exception) error.printStackTrace()
 }
 
-internal class ExternalWindowProbe: Closeable {
+internal class ExternalWindowProbe : Closeable {
     val handle = DataGridHandle()
     val scroll = ScrollState()
     val outside = FocusHandle()
@@ -75,19 +68,17 @@ internal class ExternalWindowProbe: Closeable {
     var editor: GridTextEditor<Long>? = None
     var options: GridEditorOptions? = None
     var commit: GridCommit<RemoteRecord>? = None
-    val model =
-        DataGridState<RemoteRecord>(
-            columns = columns(),
-            external =
-                Some(
-                    GridExternalSource<RemoteRecord>(
-                        { request -> load(request) },
-                        blockSize = 8L,
-                        quickFilter = true
-                    )
-                ),
-            rowSelection = GridRowSelectionMode.Multiple
-        )
+    val model = DataGridState<RemoteRecord>(
+        columns = columns(),
+        external = Some(
+            GridExternalSource<RemoteRecord>(
+                { request -> load(request) },
+                blockSize = 8L,
+                quickFilter = true
+            )
+        ),
+        rowSelection = GridRowSelectionMode.Multiple
+    )
     var frame: ComponentScope? = None
     var application: ActiveApplication? = None
     var window: Window? = None
@@ -104,12 +95,14 @@ internal class ExternalWindowProbe: Closeable {
     var nativeFocused = false
     private val retained = ArrayList<NativeNode>()
     private val timeout = MonotonicTimeSource.now() + Duration.seconds(35L)
-    val diagnostic: String get() =
-        f"external phase=${phase}, requests=${requests.size}, cancelled=${cancelled}, rows=${
-            model.result.rows.count
-        }, focus=${handle.focusedCell?.column?.value ?: "none"}, position=${
-            handle.pendingPosition?.position?.offset ?: -1L
-        }, pending=${handle.isPending}, nativeFocus=${nativeFocused}, scroll=${scroll.offset.y}"
+    val diagnostic: String
+        get() = f"external phase=${phase}, requests=${requests.size}, cancelled=${
+            cancelled
+        }, rows=${model.result.rows.count}, focus=${
+            handle.focusedCell?.column?.value ?: "none"
+        }, position=${handle.pendingPosition?.position?.offset ?: -1L}, pending=${
+            handle.isPending
+        }, nativeFocus=${nativeFocused}, scroll=${scroll.offset.y}"
     init {
         model.setColumnState(GridColumnState(GridColumnId("id"), pin = GridPin.Start))
         model.setColumnState(GridColumnState(GridColumnId("end"), pin = GridPin.End))
@@ -119,8 +112,8 @@ internal class ExternalWindowProbe: Closeable {
             case Resumed -> {
                 application = Some(active)
                 active.setControlFlow(ControlFlow.WaitUntil(timeout))
-                val native =
-                    active.createWindow(
+                val native = active
+                    .createWindow(
                         windowAttributes {
                             title = "Scoop Grid external results";
                             size = LogicalSize(740.0, 300.0)
@@ -130,30 +123,31 @@ internal class ExternalWindowProbe: Closeable {
                 ui = host.attach(native, { scope -> RemoteScene(this, scope) })
                 @Unsafe
                 {
-                    native.acquireNativeWindow().use {
-                        lease -> @Unsafe
-                        {
-                            when (lease.handle) {
-                                case AppKit(_, val pointer) -> root =
-                                    Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                    native
+                        .acquireNativeWindow()
+                        .use { lease ->
+                            @Unsafe
+                            {
+                                when (lease.handle) {
+                                    case AppKit(_, val pointer) ->
+                                        root = Some(keep(NativeNode(nativeRoot(pointer)!!)))
+                                }
                             }
                         }
-                    }
                 }
-                calls =
-                    Some(
-                        NativeCalls(active.proxy(), { tag -> inspect(tag) }) {
-                            tag,
-                            result -> completed(tag, result)
-                        }
-                    )
+                calls = Some(
+                    NativeCalls(active.proxy(), { tag -> inspect(tag) }) { tag, result ->
+                        completed(tag, result)
+                    }
+                )
                 native.requestFocus()
             }
+
             case Window(_, WindowEvent.Focused(val value)) -> {
                 nativeFocused = value;
-                if (value)
-                    frame?.requestFrame()
+                if (value) frame?.requestFrame()
             }
+
             case NewEvents(StartCause.Deadline) -> fail(Some(diagnostic))
             else -> {}
         }
@@ -163,9 +157,8 @@ internal class ExternalWindowProbe: Closeable {
         return node
     }
     fun find(node: NativeNode, role: String): NativeNode? {
-        if (node.flag(0) && node.text(2, Some(role)))
-            return Some(node)
-        for (index in 0L ..< node.count)
+        if (node.flag(0) && node.text(2, Some(role))) return Some(node)
+        for (index in 0L..<node.count)
             when (val child = find(keep(node.child(index)), role)) {
                 case Some(_) -> return child;
                 case None -> {}
@@ -175,29 +168,35 @@ internal class ExternalWindowProbe: Closeable {
     fun key(code: Int, text: String) {
         @Unsafe
         {
-            window!!.acquireNativeWindow().use {
-                lease -> @Unsafe
-                {
-                    when (lease.handle) {
-                        case AppKit(_, val pointer) -> text.withUtf8Bytes {
-                            bytes,
-                            length -> @Unsafe
-                            {
-                                assertEquals(0, nativeEditorKey(pointer, code, bytes, length, 0))
-                            }
+            window!!
+                .acquireNativeWindow()
+                .use { lease ->
+                    @Unsafe
+                    {
+                        when (lease.handle) {
+                            case AppKit(_, val pointer) ->
+                                text
+                                    .withUtf8Bytes { bytes, length ->
+                                        @Unsafe
+                                        {
+                                            assertEquals(
+                                                0,
+                                                nativeEditorKey(pointer, code, bytes, length, 0)
+                                            )
+                                        }
+                                    }
                         }
                     }
                 }
-            }
         }
         waitingInput = true
         assertTrue(
-            application!!.proxy().post {
-                _ ->
-                waitingInput = false;
-                if (!finished)
-                    frame?.requestFrame()
-            }
+            application!!
+                .proxy()
+                .post { _ ->
+                    waitingInput = false;
+                    if (!finished) frame?.requestFrame()
+                }
         )
     }
     public override fun close() {

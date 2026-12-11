@@ -1,4 +1,4 @@
-package scoop.grid.tests.performance
+package scoop.tests.grid.performance
 
 import scoop.collections.HashMap
 import scoop.graphics.*
@@ -29,12 +29,11 @@ private class PerfObservedCell(
     private val cells: PerfCells,
     private val record: PerfCell,
     scope: ComponentScope
-): Element<Unit>(scope) {
+) : Element<Unit>(scope) {
     public override fun onMount() {
         assertFalse(cells.live.containsKey(record.address), Some("duplicate real cell"))
         cells.live.put(record.address, record)
-        if (cells.live.size > cells.mountedPeak)
-            cells.mountedPeak = cells.live.size
+        if (cells.live.size > cells.mountedPeak) cells.mountedPeak = cells.live.size
     }
     public override fun onUnmount() {
         cells.live.remove(record.address)
@@ -50,27 +49,27 @@ private class PerfObservedCell(
     public override fun scene(context: SceneContext, value: Unit) {
         val size = context.size
         record.epoch = cells.epoch
-        context.draw {
-            paint -> record.visible =
-                when (paint.canvas.localClipBounds) {
+        context
+            .draw { paint ->
+                record.visible = when (paint.canvas.localClipBounds) {
                     case Some(val clip) ->
-                    clip.width >
-                        0.0 &&
-                        clip.height >
-                        0.0 &&
-                        clip.x <
-                        size.width &&
-                        clip.y <
-                        size.height &&
-                        clip.x +
                         clip.width >
-                        0.0 &&
-                        clip.y +
-                        clip.height >
-                        0.0
+                            0.0 &&
+                            clip.height >
+                            0.0 &&
+                            clip.x <
+                            size.width &&
+                            clip.y <
+                            size.height &&
+                            clip.x +
+                            clip.width >
+                            0.0 &&
+                            clip.y +
+                            clip.height >
+                            0.0
                     case None -> false
                 }
-        }
+            }
         context.children()
     }
 }

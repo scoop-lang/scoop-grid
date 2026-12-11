@@ -9,15 +9,14 @@ private class GridGroupingStateTest {
     @Test
     fun `group expansion and totals retain page eligibility without rereading members`() {
         val source = GroupingSource(groupingRecords())
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery(false)
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery(false)
                 .withPagination(GridPagination.Page(1L, 1L)),
-                rowSelection = GridRowSelectionMode.Multiple,
-                selectable = Some { row -> (row.amount ?: 0L) >= 3L }
-            )
+            rowSelection = GridRowSelectionMode.Multiple,
+            selectable = Some { row -> (row.amount ?: 0L) >= 3L }
+        )
         assertEquals(1L, model.pageSelectableRows)
         val page = model.result.pageRows
         source.reads.forbidden = true
@@ -32,14 +31,13 @@ private class GridGroupingStateTest {
     @Test
     fun `group selection counts eligible filtered members independently of expansion`() {
         val source = GroupingSource(groupingRecords())
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery(),
-                rowSelection = GridRowSelectionMode.Multiple,
-                selectable = Some { row -> (row.amount ?: 0L) >= 3L }
-            )
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery(),
+            rowSelection = GridRowSelectionMode.Multiple,
+            selectable = Some { row -> (row.amount ?: 0L) >= 3L }
+        )
         val ten = groupingPath(Some(10L))
         val two = groupingPath(Some(2L))
         assertEquals(2L, model.groupSelectableRows(ten))
@@ -54,14 +52,19 @@ private class GridGroupingStateTest {
         assertEquals(CheckState.Checked, model.groupRowSelection(ten))
         assertTrue(model.selectGroupRows(two, true))
         assertEquals(CheckState.Checked, model.groupRowSelection(two))
-        model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("amount"),
-                    GridCondition.Compare(GridComparison.Greater, GridLiteral.Integer(5L))
-                )
+        model
+            .setQuery(
+                model
+                    .query
+                    .withFilter(
+                        GridFilter
+                            .Column(
+                                GridColumnId("amount"),
+                                GridCondition
+                                    .Compare(GridComparison.Greater, GridLiteral.Integer(5L))
+                            )
+                    )
             )
-        )
         assertEquals(1L, model.groupSelectableRows(ten))
         assertEquals(CheckState.Checked, model.groupRowSelection(ten))
         assertTrue(model.selectGroupRows(ten, false))
@@ -70,13 +73,12 @@ private class GridGroupingStateTest {
         assertFalse(model.isRowSelected(ViewKey.Number(0L)))
         assertFalse(model.selectGroupRows(two, true))
         assertEquals(CheckState.Unchecked, model.groupRowSelection(two))
-        val single =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery(),
-                rowSelection = GridRowSelectionMode.Single
-            )
+        val single = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery(),
+            rowSelection = GridRowSelectionMode.Single
+        )
         assertFalse(single.selectGroupRows(ten, true))
         assertEquals(0L, single.groupSelectableRows(ten))
     }
@@ -89,16 +91,20 @@ private class GridGroupingStateTest {
         val child = GridRowKey.Group(groupingPath(Some(10L), Some("same")))
         assertTrue(model.setExpanded(root, true))
         assertTrue(model.setExpanded(child, true))
-        val saved =
-            model.saveViewState(focusedCell = Some(GridCellAddress(child, GridColumnId("team"))))
-        model.setQuery(
-            model.query.withFilter(
-                GridFilter.Column(
-                    GridColumnId("region"),
-                    GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(2L))
-                )
+        val saved = model
+            .saveViewState(focusedCell = Some(GridCellAddress(child, GridColumnId("team"))))
+        model
+            .setQuery(
+                model
+                    .query
+                    .withFilter(
+                        GridFilter
+                            .Column(
+                                GridColumnId("region"),
+                                GridCondition.Compare(GridComparison.Equal, GridLiteral.Integer(2L))
+                            )
+                    )
             )
-        )
         assertFalse(model.isExpanded(root))
         assertTrue(model.expandedRows.contains(root))
         assertTrue(model.expandedRows.contains(child))
@@ -119,11 +125,11 @@ private class GridGroupingStateTest {
     @Test
     fun `group configuration removal cleans metric sorting and reports incompatible saved paths`() {
         val source = GroupingSource(groupingRecords())
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery().withGroupSorting(
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery()
+                .withGroupSorting(
                     [
                         GridGroupSort(
                             GridColumnId("region"),
@@ -131,14 +137,15 @@ private class GridGroupingStateTest {
                         )
                     ]
                 ),
-                expandedRows = GridExpandedRows(false, [GridRowKey.Group(groupingPath(Some(10L)))])
-            )
+            expandedRows = GridExpandedRows(false, [GridRowKey.Group(groupingPath(Some(10L)))])
+        )
         val saved = model.saveViewState()
         model.setAggregation(GridColumnId("amount"), None)
         assertEquals(0L, model.query.groupSorting.size)
-        model.replaceColumns(
-            [model.column(GridColumnId("team")), model.column(GridColumnId("note"))]
-        )
+        model
+            .replaceColumns(
+                [model.column(GridColumnId("team")), model.column(GridColumnId("note"))]
+            )
         assertEquals(1L, model.query.grouping.size)
         assertEquals(GridColumnId("team"), model.query.grouping[0L])
         assertEquals(0L, model.expandedRows.exceptions.size)
@@ -172,16 +179,18 @@ private class GridGroupingStateTest {
             model.setQuery(query.withGroupSorting([GridGroupSort(GridColumnId("amount"))]))
         }
         assertFailsWith<IllegalArgumentException> {
-            model.setQuery(
-                query.withGroupSorting(
-                    [
-                        GridGroupSort(
-                            GridColumnId("region"),
-                            GridGroupSortBy.Aggregate(GridColumnId("team"))
+            model
+                .setQuery(
+                    query
+                        .withGroupSorting(
+                            [
+                                GridGroupSort(
+                                    GridColumnId("region"),
+                                    GridGroupSortBy.Aggregate(GridColumnId("team"))
+                                )
+                            ]
                         )
-                    ]
                 )
-            )
         }
         assertTrue(before === model.result)
         assertTrue(query === model.query)
@@ -199,19 +208,17 @@ private class GridGroupingStateTest {
     @Test
     fun `group reentrant query preparation cannot overwrite a newer committed page`() {
         val source = GroupingSource(groupingRecords())
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery(false)
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery(false)
                 .withPagination(GridPagination.Page(0L, 1L))
-            )
+        )
         val before = model.result.aggregates
-        source.reads.action =
-            Some {
-                source.reads.action = None
-                model.setPage(1L)
-            }
+        source.reads.action = Some {
+            source.reads.action = None
+            model.setPage(1L)
+        }
         assertFailsWith<IllegalStateException> {
             model.setAggregation(GridColumnId("amount"), Some(GridAggregateId("count")))
         }
@@ -223,14 +230,13 @@ private class GridGroupingStateTest {
     @Test
     fun `group empty queries still provide the configured overall total without synthetic groups`() {
         val source = GroupingSource([])
-        val model =
-            DataGridState(
-                source,
-                groupingColumns(source.reads),
-                groupingQuery()
+        val model = DataGridState(
+            source,
+            groupingColumns(source.reads),
+            groupingQuery()
                 .withPagination(GridPagination.Page(99L, 2L))
                 .withTotals(GridTotals(GridTotalPlacement.After))
-            )
+        )
         assertEquals(0L, model.result.rootCount)
         assertEquals(0L, model.result.totalRows)
         assertEquals(0L, model.result.pageCount)

@@ -14,11 +14,10 @@ public fun <T> gridProvidedAggregate(
     operation: GridAggregateId,
     value: T?,
     values: GridValues<T>
-): GridProvidedAggregate =
-    GridProvidedAggregate(
-        GridAggregationSelection(column, operation),
-        GridProvidedValue(value, values)
-    )
+): GridProvidedAggregate = GridProvidedAggregate(
+    GridAggregationSelection(column, operation),
+    GridProvidedValue(value, values)
+)
 
 public fun gridProvidedAggregations(values: Array<GridProvidedAggregate> = []): GridAggregations {
     val selections = ArrayList<GridAggregationSelection>()
@@ -37,26 +36,26 @@ public fun gridProvidedAggregations(values: Array<GridProvidedAggregate> = []): 
 private class GridProvidedValue<T>(
     private val value: T?,
     private val values: GridValues<T>
-): GridAggregateValues {
-    public override fun display(group: Long): GridAggregateDisplay =
-        when (value) {
-            case Some(val item) -> if (values.missing(item))
+) : GridAggregateValues {
+    public override fun display(group: Long): GridAggregateDisplay = when (value) {
+        case Some(val item) ->
+            if (values.missing(item))
                 GridAggregateDisplay.Missing
             else
                 GridAggregateDisplay.Value(values.format(item))
-            case None -> GridAggregateDisplay.Missing
-        }
+        case None -> GridAggregateDisplay.Missing
+    }
     public override fun number(group: Long): BigDecimal? {
         val item = value ?: return None
-        if (values.missing(item))
-            return None
+        if (values.missing(item)) return None
         return when (values.encode(item)) {
             case Integer(val number) -> Some(BigDecimal(number))
             case Number(val number) -> Some(BigDecimal.fromDouble(number))
-            else -> when (values.number(item)) {
-                case Some(val number) -> Some(BigDecimal.fromDouble(number))
-                case None -> None
-            }
+            else ->
+                when (values.number(item)) {
+                    case Some(val number) -> Some(BigDecimal.fromDouble(number))
+                    case None -> None
+                }
         }
     }
     public override fun compare(left: Long, right: Long): Long = 0L
